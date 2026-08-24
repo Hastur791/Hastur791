@@ -1,0 +1,8 @@
+.env
+.deye_token.json
+data/*.json
+data/*.csv
+!data/.gitkeep
+__pycache__/
+*.pyc
+.venv/
