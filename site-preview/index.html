@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PermaTerra Shop Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=Fraunces:opsz,wght@9..144,700&display=swap">
+<style>
+/* VOICE occasion: a friendly local garden-supply shop, practical and warm
+   IDEA the chalkboard-and-sack counter of a garden centre: bags, cubes, prices you can read from the gate
+   PICTURE layered garden-bed scene: soil layers, mulch blanket, worms and sprouts, under a warm sky
+   COLOUR PermaTerra cream #F7F3EA ground, forest #3F5A2A lead, bark brown support, marigold accent for sale
+   TYPE Fraunces for the name and headings, Figtree for text and prices
+   LAYOUT top bar, header with search+cart, full-bleed scene hero with title in its sky; tiles, products, delivery, steps, tips, footer */
+:root{color-scheme:light dark;--bg:light-dark(#F7F3EA,#171a13);--ink:light-dark(#1f2418,#eef0e6);--mute:light-dark(#5b6150,#b5baa8);--card:light-dark(#fffdf7,#22271c);--line:light-dark(#e3dccb,#343a2c);--green:#3F5A2A;--green2:#2F4520;--leaf:light-dark(#6f8f3d,#93b45c);--bark:light-dark(#7a4f2c,#b07a4a);--gold:#E8A317;--sky1:light-dark(#f9e7c4,#22304a);--sky2:light-dark(#f7f3ea,#171a13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+img,svg{max-width:100%}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.4vw,40px)}
+h3{font-size:21px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.top{background:var(--green);color:#f3f0e4;font-size:14px;padding:8px max(5vw,16px);display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:center}
+.top b{color:#ffd77a}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:14px max(5vw,16px)}
+.logo{font-family:Fraunces,Georgia,serif;font-size:28px;font-weight:700;color:var(--green);text-decoration:none;letter-spacing:-.02em}
+:root[data-theme=dark] .logo{color:#a9c77a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo{color:#a9c77a}}
+.search{flex:1 1 260px;display:flex;border:1.5px solid var(--line);border-radius:999px;background:var(--card);overflow:hidden}
+.search input{flex:1;border:0;background:none;font:16px Figtree,sans-serif;color:var(--ink);padding:10px 16px}
+.search input:focus{outline:none}.search:focus-within{border-color:var(--leaf)}
+.search button{border:0;background:var(--green);color:#fff;padding:0 18px;font:600 15px Figtree,sans-serif;cursor:pointer}
+.acts{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--green);color:#fff;font:600 15px Figtree,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--green2)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--leaf)}
+.btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.count{background:var(--gold);color:#1f2418;border-radius:999px;font-size:13px;font-weight:800;padding:1px 8px}
+nav{display:flex;gap:4px 22px;flex-wrap:wrap;padding:0 max(5vw,16px) 10px;font-weight:600;font-size:15px}
+nav a{text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
+nav a:hover{border-color:var(--leaf)}
+.hero{position:relative;background:linear-gradient(var(--sky1),var(--sky2));overflow:hidden}
+.hero .fig{position:relative;height:clamp(420px,50vw,600px)}
+.hcopy .btn.ghost{background:var(--bg)}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hcopy{position:absolute;left:max(5vw,16px);top:clamp(24px,5vw,64px);max-width:min(520px,90%);z-index:2}
+.hcopy h1{font-size:clamp(36px,5.4vw,64px);color:var(--ink)}
+.hcopy p{font-size:clamp(16px,1.6vw,18px);margin:14px 0 20px;max-width:34em}
+.hcopy .row{display:flex;flex-wrap:wrap;gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.tile{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-decoration:none}
+.tile:hover{border-color:var(--leaf)}
+.tile svg{width:96px;height:96px}
+.tile p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Figtree,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.pic{position:relative;aspect-ratio:4/3;background:color-mix(in srgb,var(--leaf) 14%,var(--card))}
+.pic svg{position:absolute;inset:0;width:100%;height:100%}
+.sale{position:absolute;top:12px;left:12px;background:var(--gold);color:#1f2418;font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.cat{font-size:13px;color:var(--mute)}
+.price{font-size:22px;font-weight:800;white-space:nowrap}
+.price s{font-size:16px;font-weight:500;color:var(--mute);margin-left:8px}
+.note{font-size:14px;color:var(--mute);margin:0}
+.buy{display:flex;gap:8px;margin-top:auto;padding-top:6px}
+.qty{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.qty button{width:40px;border:0;background:none;color:var(--ink);font:600 18px Figtree,sans-serif;cursor:pointer}
+.qty span{min-width:30px;display:grid;place-items:center;font-weight:700}
+.buy .btn{flex:1;justify-content:center}
+.empty{grid-column:1/-1;padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:18px}
+.deliv{background:var(--green);color:#f3f0e4}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.zone{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:20px;margin-top:14px}
+.zone h3{color:#fff}
+.zone ul{margin:10px 0 0;padding-left:20px}
+.calc{background:#f7f3ea;color:#1f2418;border-radius:18px;padding:22px}
+.calc label{display:block;font-weight:600;margin-bottom:6px}
+.calc input[type=range]{width:100%;accent-color:#3F5A2A;height:32px}
+.calc .big{font-family:Fraunces,Georgia,serif;font-size:clamp(34px,4vw,48px);line-height:1.05;margin:8px 0 4px}
+.calc .bar{height:12px;border-radius:999px;background:#e3dccb;overflow:hidden;margin:12px 0 6px}
+.calc .bar i{display:block;height:100%;background:#3F5A2A;transition:width .3s}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:22px;padding:0;list-style:none}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.steps .n{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--leaf);color:#fff;font-weight:800;margin-bottom:8px}
+.steps p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.tips{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-top:22px}
+.post{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.post .pic{aspect-ratio:auto;min-height:220px}
+.post .body p{margin:0;color:var(--mute)}
+.mini{display:grid;gap:12px}
+.mini a{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;font-weight:600}
+.mini a span{display:block;font-weight:400;color:var(--mute);font-size:14px}
+footer{background:#232a1a;color:#e6e3d6}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:24px}
+footer h3{font-size:18px;color:#fff;margin-bottom:10px}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+footer a{text-decoration:none}footer a:hover{text-decoration:underline}
+.small{font-size:13px;color:#b9b6a6;margin-top:28px;border-top:1px solid #3a4230;padding-top:16px}
+.wa{position:fixed;right:18px;bottom:18px;z-index:9;background:#25D366;color:#0b2b16;border-radius:999px;padding:0 18px;min-height:52px;display:flex;align-items:center;gap:8px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(380px,100%);background:var(--card);border-left:1px solid var(--line);z-index:20;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;padding:20px}
+.drawer.open{transform:none}
+.drawer ul{list-style:none;padding:0;margin:14px 0;display:grid;gap:10px;flex:1;overflow:auto}
+.drawer li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.drawer .tot{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin-bottom:8px}
+.drawer .ship{font-size:14px;color:var(--mute);margin:0 0 14px}
+.sample{font-size:13px;color:var(--mute);text-align:center;padding:10px 16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:900px){.grid,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tips,.dgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid,.tiles,.steps,.fgrid{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:minmax(0,1fr)}.hero .fig{height:auto}.hcopy{position:relative;left:auto;top:auto;padding:24px 16px 0;max-width:none}.hero svg{position:relative;display:block;height:220px}.acts .lbl{display:none}}
+</style>
+</head>
+<body>
+<div class="sample">Design preview for PermaTerra. Buttons work here as a demo; nothing is ordered.</div>
+<div class="top"><span><b>Free delivery</b> on mulch cubes in Centurion &amp; Irene</span><span>Pay by EFT &middot; proof of payment on WhatsApp 082 900 8775</span></div>
+<header>
+  <div class="hd">
+    <a class="logo" href="#home">PermaTerra</a>
+    <form class="search" id="sf" role="search"><input id="q" type="search" placeholder="Search mulch, compost, tips" aria-label="Search products"><button>Search</button></form>
+    <div class="acts">
+      <a class="btn ghost" href="#account"><span class="lbl">My account</span><span aria-hidden="true" class="no">&#9786;</span></a>
+      <button class="btn" id="cartBtn" type="button">Cart <span class="count" id="cc">0</span></button>
+    </div>
+  </div>
+  <nav><a href="#home">Home</a><a href="#shop">Shop</a><a href="#shop" data-f="Mulch">Mulch</a><a href="#shop" data-f="Compost">Compost</a><a href="#delivery">Delivery</a><a href="#tips">Tips</a><a href="#contact">Contact</a></nav>
+</header>
+
+<section class="hero" id="home">
+  <div class="fig">
+    <div class="hcopy">
+      <h1>Mulch and worm castings for healthier soil</h1>
+      <p>Natural mulch by the cube or bag, and earthworm castings for your beds. Delivered across Centurion and Irene, and quoted for the rest of South Africa.</p>
+      <div class="row"><a class="btn" href="#shop">Shop now</a><a class="btn ghost" href="#delivery">Delivery prices</a></div>
+    </div>
+    <svg viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a22"/><stop offset="1" stop-color="#2e1d12"/></linearGradient>
+        <linearGradient id="mul" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9824d"/><stop offset="1" stop-color="#8a5a32"/></linearGradient>
+        <g id="chip"><path d="M0 0l14-4 6 5-14 4z" fill="#c89562"/><path d="M0 0l14-4 1 3-14 4z" fill="#a8743f"/></g>
+        <g id="sprout"><path d="M0 0v-46" stroke="#4d6b2c" stroke-width="5" fill="none"/><path d="M0-34c-26-6-34-24-30-34 18 2 30 14 30 34z" fill="#6f8f3d"/><path d="M0-42c22-10 34-26 30-36-18 0-30 14-30 36z" fill="#8fb050"/><path d="M0-42c22-10 34-26 30-36" stroke="#b6d27a" stroke-width="2" fill="none"/></g>
+      </defs>
+      <circle cx="1010" cy="110" r="64" fill="#f6c453" opacity=".85"/>
+      <path d="M520 330c120-70 250-90 380-60s200 10 300-20v300H520z" fill="#a9c27a" opacity=".55"/>
+      <path d="M700 350c110-50 220-60 330-30s120 10 170 0v220H700z" fill="#7f9f4c" opacity=".7"/>
+      <rect x="0" y="390" width="1200" height="140" fill="url(#soil)"/>
+      <g fill="#6b4529" opacity=".6"><ellipse cx="160" cy="470" rx="16" ry="7"/><ellipse cx="420" cy="500" rx="12" ry="6"/><ellipse cx="760" cy="480" rx="18" ry="8"/><ellipse cx="1060" cy="505" rx="14" ry="6"/><ellipse cx="600" cy="460" rx="10" ry="5"/></g>
+      <path d="M560 470c30-18 60 18 90 0s60 18 90 0" stroke="#d98a8a" stroke-width="10" stroke-linecap="round" fill="none"/>
+      <path d="M940 500c20-12 40 12 60 0" stroke="#d98a8a" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <path d="M0 392c120-14 260 6 400-4s300 8 440-2 260 6 360-2v26H0z" fill="url(#mul)"/>
+      <g id="chips"></g>
+      <g transform="translate(640 392)"><use href="#sprout"/></g>
+      <g transform="translate(760 394) scale(1.4)"><use href="#sprout"/></g>
+      <g transform="translate(900 392) scale(1.1)"><use href="#sprout"/></g>
+      <g transform="translate(1060 394) scale(1.6)"><use href="#sprout"/></g>
+      <g transform="translate(1140 392) scale(.9)"><use href="#sprout"/></g>
+    </svg>
+  </div>
+</section>
+
+<section class="band"><div class="wrap">
+  <h2>Shop by category</h2>
+  <div class="tiles">
+    <a class="tile" href="#shop" data-f="Mulch"><svg viewBox="0 0 96 96"><ellipse cx="48" cy="78" rx="40" ry="8" fill="#000" opacity=".12"/><path d="M10 74c4-30 22-46 38-46s34 16 38 46z" fill="#a8743f"/><path d="M20 60c8-14 18-22 28-22" stroke="#d1a06b" stroke-width="5" fill="none" stroke-linecap="round"/></svg><div><h3>Mulch</h3><p>By the cube or 60 L bag</p></div></a>
+    <a class="tile" href="#shop" data-f="Compost"><svg viewBox="0 0 96 96"><ellipse cx="48" cy="82" rx="30" ry="6" fill="#000" opacity=".12"/><path d="M22 26h52l-6 54H28z" fill="#3F5A2A"/><path d="M22 26h52v8H22z" fill="#2F4520"/><path d="M34 54c6-6 12 6 18 0s12 6 14 0" stroke="#d98a8a" stroke-width="5" fill="none" stroke-linecap="round"/></svg><div><h3>Worm castings</h3><p>Vermicast for beds and pots</p></div></a>
+    <a class="tile" href="#tips"><svg viewBox="0 0 96 96"><ellipse cx="48" cy="84" rx="30" ry="5" fill="#000" opacity=".12"/><rect x="22" y="16" width="52" height="66" rx="6" fill="#f7f3ea" stroke="#3F5A2A" stroke-width="3"/><path d="M32 34h32M32 46h32M32 58h20" stroke="#6f8f3d" stroke-width="4" stroke-linecap="round"/></svg><div><h3>Garden tips</h3><p>Practical, chemical-free advice</p></div></a>
+  </div>
+</div></section>
+
+<section class="band" id="shop" style="padding-top:0"><div class="wrap">
+  <div class="shead"><h2>Our products</h2><div class="filters" id="filters"></div></div>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<section class="band deliv" id="delivery"><div class="wrap dgrid">
+  <div>
+    <h2>Delivery</h2>
+    <div class="zone"><h3>Centurion &amp; Irene</h3><ul><li>Mulch per cube: always free delivery</li><li>60 L mulch bags: free from 10 bags, otherwise R200</li></ul></div>
+    <div class="zone"><h3>Rest of South Africa</h3><ul><li>We'll contact you with a delivery quote for your area</li></ul></div>
+  </div>
+  <div class="calc">
+    <label for="bags">How many 60 L bags?</label>
+    <input id="bags" type="range" min="1" max="20" value="6">
+    <div class="big" id="bagOut"></div>
+    <div class="bar"><i id="bagBar"></i></div>
+    <div id="bagMsg" style="font-size:15px"></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>How ordering works</h2>
+  <ol class="steps">
+    <li><span class="n">1</span><h3>Choose</h3><p>Add mulch or castings to your cart and enter your postcode.</p></li>
+    <li><span class="n">2</span><h3>Pay by EFT</h3><p>Bank details appear at checkout and in your order email.</p></li>
+    <li><span class="n">3</span><h3>Send proof</h3><p>WhatsApp your proof of payment to 082 900 8775.</p></li>
+    <li><span class="n">4</span><h3>We deliver</h3><p>We confirm a delivery day and drop it at your gate.</p></li>
+  </ol>
+</div></section>
+
+<section class="band" id="tips" style="padding-top:0"><div class="wrap">
+  <h2>Garden tips</h2>
+  <div class="tips">
+    <article class="post">
+      <div class="pic"><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice"><rect width="300" height="220" fill="#e9dfc6"/><rect y="150" width="300" height="70" fill="#8a5a32"/><path d="M0 150c60-10 120 6 180-2s90 6 120 0v10H0z" fill="#b9824d"/><g transform="translate(90 150)"><path d="M0 0v-60" stroke="#4d6b2c" stroke-width="6"/><path d="M0-40c-34-8-44-30-40-44 24 2 40 18 40 44z" fill="#6f8f3d"/><path d="M0-52c30-12 44-34 40-46-24 0-40 18-40 46z" fill="#8fb050"/></g><g transform="translate(210 150)" stroke="#a33" stroke-width="7" stroke-linecap="round"><circle r="26" cy="-60" fill="none"/><path d="M-18-78l36 36"/></g></svg></div>
+      <div class="body"><span class="cat">Garden tips</span><h3>Skip the spray: why mulch beats glyphosate</h3><p>A thick mulch layer keeps weeds down, holds moisture and feeds the soil, without chemicals.</p><a class="btn ghost" href="#tips" style="align-self:start">Read the article</a></div>
+    </article>
+    <div class="mini">
+      <a href="#tips">How thick should mulch be?<span>Suggested article</span></a>
+      <a href="#tips">Using worm castings in pots<span>Suggested article</span></a>
+      <a href="#tips">Mulching before summer rains<span>Suggested article</span></a>
+    </div>
+  </div>
+</div></section>
+
+<footer class="band" id="contact"><div class="wrap">
+  <div class="fgrid">
+    <div><div class="logo" style="color:#c9e09a">PermaTerra</div><p>Natural mulch and earthworm castings, delivered in Centurion, Irene and beyond.</p><p>WhatsApp: <a href="https://wa.me/27829008775">082 900 8775</a></p></div>
+    <div><h3>Shop</h3><ul><li><a href="#shop">All products</a></li><li><a href="#shop">Mulch</a></li><li><a href="#shop">Worm castings</a></li><li><a href="#account">My account</a></li></ul></div>
+    <div><h3>Help</h3><ul><li><a href="#delivery">Delivery policy</a></li><li><a href="#contact">Returns policy</a></li><li><a href="#contact">Terms of sale</a></li><li><a href="#contact">Privacy policy</a></li></ul></div>
+    <div><h3>Follow us</h3><ul><li><a href="https://www.facebook.com/profile.php?id=100078878981556">Facebook</a></li><li><a href="#tips">Garden tips</a></li></ul></div>
+  </div>
+  <div class="small">&copy; 2026 PermaTerra &middot; South Africa only &middot; Prices in Rand &middot; Payment by EFT</div>
+</div></footer>
+
+<a class="wa" href="https://wa.me/27829008775">WhatsApp us</a>
+
+<aside class="drawer" id="drawer" aria-label="Cart">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3>Your cart</h3><button class="btn ghost" id="close" type="button">Close</button></div>
+  <ul id="lines"></ul>
+  <div class="tot"><span>Total</span><span id="tot">R0</span></div>
+  <p class="ship" id="ship"></p>
+  <button class="btn" type="button" id="checkout" style="justify-content:center">Checkout</button>
+</aside>
+
+<script>
+{
+const P=[
+ {id:'cube',name:'Mulch per cube',cat:'Mulch',price:650,was:0,note:'Free delivery in Centurion & Irene. Not recommended for playgrounds.',art:'cube'},
+ {id:'bag',name:'Mulch 60 litre bag',cat:'Mulch',price:85,was:120,note:'Free delivery from 10 bags in Centurion & Irene. Not recommended for playgrounds.',art:'bag'},
+ {id:'vc',name:'Earthworm castings (vermicast) 15 litre',cat:'Compost',price:69,was:99,note:'Rich, natural soil food for beds, lawns and pots.',art:'vc'}
+];
+const art={
+ cube:'<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><ellipse cx="200" cy="250" rx="150" ry="18" fill="#000" opacity=".12"/><path d="M60 250c20-110 80-170 140-170s120 60 140 170z" fill="#a8743f"/><path d="M200 80c60 0 120 60 140 170H260c-10-90-30-150-60-170z" fill="#8a5a32"/><path d="M110 170c20-40 50-66 80-72" stroke="#d1a06b" stroke-width="8" fill="none" stroke-linecap="round"/></svg>',
+ bag:'<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><ellipse cx="200" cy="262" rx="110" ry="14" fill="#000" opacity=".12"/><path d="M110 60h180l14 196H96z" fill="#3F5A2A"/><path d="M110 60h180l4 30H106z" fill="#2F4520"/><path d="M250 60h40l14 196h-40z" fill="#2F4520" opacity=".5"/><rect x="140" y="130" width="120" height="70" rx="10" fill="#f7f3ea"/><text x="200" y="175" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="30" fill="#3F5A2A">60 L</text></svg>',
+ vc:'<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><ellipse cx="200" cy="262" rx="100" ry="13" fill="#000" opacity=".12"/><path d="M120 80h160l-10 176H130z" fill="#5a3a22"/><path d="M120 80h160v18H120z" fill="#7a4f2c"/><path d="M150 170c18-16 34 16 52 0s34 16 50 0" stroke="#d98a8a" stroke-width="11" fill="none" stroke-linecap="round"/><g transform="translate(200 80)"><path d="M0 0v-40" stroke="#4d6b2c" stroke-width="6"/><path d="M0-28c-26-6-34-22-30-32 18 2 30 12 30 32z" fill="#6f8f3d"/><path d="M0-36c22-8 34-24 30-34-18 0-30 12-30 34z" fill="#8fb050"/></g></svg>'
+};
+const R=n=>'R'+n.toLocaleString('en-ZA');
+const qty={},cart={};let filt='All',term='';
+const grid=document.getElementById('grid');
+const fl=document.getElementById('filters');
+const cats=['All','Mulch','Compost'];
+const drawF=()=>{fl.innerHTML=cats.map(c=>`<button class="chip" type="button" data-c="${c}" aria-pressed="${c===filt}">${c==='Compost'?'Worm castings':c}</button>`).join('')};
+const drawP=()=>{
+  const t=term.toLowerCase();
+  const L=P.filter(p=>(filt==='All'||p.cat===filt)&&(!t||(p.name+' '+p.cat+' '+p.note).toLowerCase().includes(t)));
+  grid.innerHTML=L.length?L.map(p=>{qty[p.id]=qty[p.id]||1;return `<article class="card"><div class="pic">${art[p.art]}${p.was?'<span class="sale">Sale</span>':''}</div><div class="body"><span class="cat">${p.cat==='Compost'?'Compost':'Mulch'}</span><h3>${p.name}</h3><div class="price">${R(p.price)}${p.was?`<s>${R(p.was)}</s>`:''}</div><p class="note">${p.note}</p><div class="buy"><div class="qty"><button type="button" data-m="${p.id}" aria-label="Less">&minus;</button><span id="q-${p.id}">${qty[p.id]}</span><button type="button" data-p="${p.id}" aria-label="More">+</button></div><button class="btn" type="button" data-add="${p.id}">Add to cart</button></div></div></article>`}).join(''):'<div class="empty">No products match. Try "mulch" or "castings".</div>';
+};
+const lines=document.getElementById('lines'),drawer=document.getElementById('drawer');
+const drawC=()=>{
+  const ids=Object.keys(cart).filter(k=>cart[k]>0);
+  let n=0,tot=0;
+  lines.innerHTML=ids.length?ids.map(k=>{const p=P.find(x=>x.id===k);n+=cart[k];tot+=cart[k]*p.price;return `<li><span>${cart[k]} &times; ${p.name}</span><b style="white-space:nowrap">${R(cart[k]*p.price)}</b></li>`}).join(''):'<li>Your cart is empty.</li>';
+  document.getElementById('cc').textContent=n;
+  document.getElementById('tot').textContent=R(tot);
+  const b=cart.bag||0;
+  document.getElementById('ship').textContent=!ids.length?'':b&&b<10?`Centurion & Irene: add ${10-b} more bag${10-b>1?'s':''} for free delivery (otherwise R200).`:'Centurion & Irene: free delivery on this order. Other areas get a quote.';
+};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('button,a');if(!el)return;
+  const d=el.dataset;
+  if(d.c){filt=d.c;drawF();drawP();}
+  if(d.f){filt=d.f;drawF();drawP();}
+  if(d.p){qty[d.p]++;document.getElementById('q-'+d.p).textContent=qty[d.p];}
+  if(d.m&&qty[d.m]>1){qty[d.m]--;document.getElementById('q-'+d.m).textContent=qty[d.m];}
+  if(d.add){cart[d.add]=(cart[d.add]||0)+qty[d.add];drawC();drawer.classList.add('open');}
+  if(el.id==='cartBtn')drawer.classList.add('open');
+  if(el.id==='close')drawer.classList.remove('open');
+  if(el.id==='checkout'){document.getElementById('ship').textContent='Demo only: on the real site this opens checkout with EFT details.';}
+});
+document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();term=document.getElementById('q').value.trim();filt='All';drawF();drawP();document.getElementById('shop').scrollIntoView({behavior:'smooth'});});
+const bags=document.getElementById('bags');
+const drawB=()=>{const n=+bags.value,cost=n*85,del=n>=10?0:200;document.getElementById('bagOut').textContent=`${n} bag${n>1?'s':''}: ${R(cost+del)}`;document.getElementById('bagBar').style.width=Math.min(100,n*10)+'%';document.getElementById('bagMsg').textContent=del?`${R(cost)} mulch + R200 delivery. ${10-n} more bag${10-n>1?'s':''} and delivery is free.`:`${R(cost)} mulch, free delivery in Centurion & Irene.`;};
+bags.addEventListener('input',drawB);
+let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+document.getElementById('chips').innerHTML=Array.from({length:70},()=>`<use href="#chip" transform="translate(${(rnd()*1200).toFixed(0)} ${(394+rnd()*16).toFixed(0)}) rotate(${(rnd()*60-30).toFixed(0)})"/>`).join('');
+drawF();drawP();drawC();drawB();
+}
+</script>
+</body>
+</html>
