@@ -113,6 +113,10 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
 .drawer li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px}
 .drawer .tot{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin-bottom:8px}
 .drawer .ship{font-size:14px;color:var(--mute);margin:0 0 14px}
+.pay{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 12px;display:grid;gap:4px}
+.pay legend{font-weight:700;padding:0 4px}
+.pay label{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.pay input{width:20px;height:20px;accent-color:#3F5A2A}
 .sample{font-size:13px;color:var(--mute);text-align:center;padding:10px 16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:900px){.grid,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tips,.dgrid{grid-template-columns:minmax(0,1fr)}}
@@ -121,7 +125,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
 </head>
 <body>
 <div class="sample">Design preview for PermaTerra. Buttons work here as a demo; nothing is ordered.</div>
-<div class="top"><span><b>Free delivery</b> on mulch cubes in Centurion &amp; Irene</span><span>Pay by EFT &middot; proof of payment on WhatsApp 082 900 8775</span></div>
+<div class="top"><span><b>Free delivery</b> on mulch cubes in Centurion &amp; Irene</span><span>Pay by card (Yoco) or EFT &middot; WhatsApp 082 900 8775</span></div>
 <header>
   <div class="hd">
     <a class="logo" href="#home">PermaTerra</a>
@@ -199,8 +203,8 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
   <h2>How ordering works</h2>
   <ol class="steps">
     <li><span class="n">1</span><h3>Choose</h3><p>Add mulch or castings to your cart and enter your postcode.</p></li>
-    <li><span class="n">2</span><h3>Pay by EFT</h3><p>Bank details appear at checkout and in your order email.</p></li>
-    <li><span class="n">3</span><h3>Send proof</h3><p>WhatsApp your proof of payment to 082 900 8775.</p></li>
+    <li><span class="n">2</span><h3>Pay by card or EFT</h3><p>Pay securely by card with Yoco, or choose EFT and get our bank details at checkout.</p></li>
+    <li><span class="n">3</span><h3>EFT? Send proof</h3><p>Paid by EFT? WhatsApp your proof of payment to 082 900 8775. Card payments need nothing more.</p></li>
     <li><span class="n">4</span><h3>We deliver</h3><p>We confirm a delivery day and drop it at your gate.</p></li>
   </ol>
 </div></section>
@@ -227,7 +231,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
     <div><h3>Help</h3><ul><li><a href="#delivery">Delivery policy</a></li><li><a href="#contact">Returns policy</a></li><li><a href="#contact">Terms of sale</a></li><li><a href="#contact">Privacy policy</a></li></ul></div>
     <div><h3>Follow us</h3><ul><li><a href="https://www.facebook.com/profile.php?id=100078878981556">Facebook</a></li><li><a href="#tips">Garden tips</a></li></ul></div>
   </div>
-  <div class="small">&copy; 2026 PermaTerra &middot; South Africa only &middot; Prices in Rand &middot; Payment by EFT</div>
+  <div class="small">&copy; 2026 PermaTerra &middot; South Africa only &middot; Prices in Rand &middot; Card payments by Yoco, or EFT</div>
 </div></footer>
 
 <a class="wa" href="https://wa.me/27829008775">WhatsApp us</a>
@@ -237,6 +241,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
   <ul id="lines"></ul>
   <div class="tot"><span>Total</span><span id="tot">R0</span></div>
   <p class="ship" id="ship"></p>
+  <fieldset class="pay"><legend>How would you like to pay?</legend><label><input type="radio" name="pay" id="payCard" value="card" checked> Card (Visa, Mastercard) via Yoco</label><label><input type="radio" name="pay" id="payEft" value="eft"> EFT / bank deposit</label></fieldset>
   <button class="btn" type="button" id="checkout" style="justify-content:center">Checkout</button>
 </aside>
 
@@ -283,7 +288,7 @@ document.addEventListener('click',e=>{
   if(d.add){cart[d.add]=(cart[d.add]||0)+qty[d.add];drawC();drawer.classList.add('open');}
   if(el.id==='cartBtn')drawer.classList.add('open');
   if(el.id==='close')drawer.classList.remove('open');
-  if(el.id==='checkout'){document.getElementById('ship').textContent='Demo only: on the real site this opens checkout with EFT details.';}
+  if(el.id==='checkout'){document.getElementById('ship').textContent=document.getElementById('payCard').checked?'Demo only: on the real site this opens the secure Yoco card payment page.':'Demo only: on the real site this shows our bank details. Then WhatsApp your proof of payment to 082 900 8775.';}
 });
 document.getElementById('sf').addEventListener('submit',e=>{e.preventDefault();term=document.getElementById('q').value.trim();filt='All';drawF();drawP();document.getElementById('shop').scrollIntoView({behavior:'smooth'});});
 const bags=document.getElementById('bags');
