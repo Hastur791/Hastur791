@@ -15,6 +15,8 @@ Free tools only:
    - the municipal portal's fields;
    - private contact details;
    - photo storage.
+
+   Then run `supabase/003_pole_number.sql` the same way, for streetlight pole numbers.
 2. **Set the sign-in links.** In Supabase, open **Authentication → URL Configuration**:
    - Set **Site URL** to the app's address, `https://hastur791.github.io/Hastur791/municipal-reporter/`.
    - Add the same address under **Redirect URLs**.

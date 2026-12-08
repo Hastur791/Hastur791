@@ -194,7 +194,7 @@ function hint(t){const h=$('hint');h.hidden=!t;h.textContent=t||''}
 function flash(t){hint(t);setTimeout(()=>hint(''),3500)}
 function setPick(lat,lng,a,pre){
   const old=pick||{};
-  pick={lat,lng,area:a.name,cat:old.cat||null,sub:old.sub||'',suburb:a.portal_suburb||'',street_name:'',street_number:'',location_desc:old.location_desc||'',intersection:'',desc:old.desc||'',address:'',files:old.files||[],contact:old.contact||null,...(pre||{})};
+  pick={lat,lng,area:a.name,cat:old.cat||null,sub:old.sub||'',suburb:a.portal_suburb||'',street_name:'',street_number:'',location_desc:old.location_desc||'',intersection:old.intersection||'',pole_number:old.pole_number||'',desc:old.desc||'',address:'',files:old.files||[],contact:old.contact||null,...(pre||{})};
   draftLayer.clearLayers();L.circleMarker([lat,lng],{radius:11,color:'#22272b',weight:3,dashArray:'3 3',fillOpacity:0}).addTo(draftLayer);
   lastRef=null;detailId=null;tab('report');lookup(pick);
 }
@@ -287,6 +287,7 @@ function renderReport(){
   <label for="f-loc">Location description</label>${inp('f-loc','location_desc','e.g. Corner','list="locs"')}<datalist id="locs">${LOCS.map(x=>`<option value="${x}">`).join('')}</datalist>
   <label for="f-sbb">Suburb / ward</label>${inp('f-sbb','suburb','e.g. LYTTELTON MANOR X01 - NA - WARD 79')}
   <label for="f-int">Nearest intersection</label>${inp('f-int','intersection','e.g. Fitzpatrick Road and Smuts Street')}
+  ${cat&&cat.asks_pole?`<label for="f-pole">Pole number</label>${inp('f-pole','pole_number','Number painted on the streetlight pole, e.g. 11')}`:''}
   <label for="f-desc">Description</label><textarea id="f-desc" data-k="desc" placeholder="e.g. Light has been out for two weeks; safety risk at night">${esc(pick.desc)}</textarea>
   <label for="f-ph">Photos (optional)</label><input id="f-ph" type="file" accept="image/*" multiple>${pick.files.length?`<p class="mute">${pick.files.length} photo${pick.files.length===1?'':'s'} chosen</p>`:''}
   <label for="f-mref">Municipal reference number (if you already have one)</label><input id="f-mref" data-k="mref" value="${esc(pick.mref)}" placeholder="Can be added later">
@@ -308,7 +309,7 @@ async function saveReport(){
   if(!pick.cat)return;
   const b=$('f-save');b.disabled=true;b.textContent='Saving…';
   const t=v=>(v||'').trim()||null,p=pick;
-  const {data,error}=await sb.from('reports').insert({category_id:p.cat,lat:p.lat,lng:p.lng,address:t(p.address),description:t(p.desc),sub_type:t(p.sub),street_name:t(p.street_name),street_number:t(p.street_number),location_desc:t(p.location_desc),suburb:t(p.suburb),intersection:t(p.intersection)}).select().single();
+  const {data,error}=await sb.from('reports').insert({category_id:p.cat,lat:p.lat,lng:p.lng,address:t(p.address),description:t(p.desc),sub_type:t(p.sub),street_name:t(p.street_name),street_number:t(p.street_number),location_desc:t(p.location_desc),suburb:t(p.suburb),intersection:t(p.intersection),pole_number:catOf(p.cat).asks_pole?t(p.pole_number):null}).select().single();
   if(error){fail(error,'Could not log the issue');b.disabled=false;b.textContent='Log issue';return}
   const c=p.contact||{};
   const x1=await sb.from('report_contacts').insert({report_id:data.id,first_name:t(c.first_name),surname:t(c.surname),phone:t(c.phone),email:t(c.email)});
@@ -328,7 +329,7 @@ function renderList(){
   const rows=S.reports.slice().reverse().filter(r=>filter==='all'||(filter==='mine'&&mine(r))||r.category_id===filter||status(r)[0]===filter);
   el.innerHTML=`<h2>Logged issues</h2>
   <label for="flt">Show</label><select id="flt"><option value="all">All issues (${S.reports.length})</option>${user?'<option value="mine">Issues I reported</option>':''}<option value="open">Open</option><option value="muni">Closed by municipality</option><option value="done">Confirmed fixed by reporter</option>${S.cats.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>
-  <div style="margin-top:12px">${rows.map(r=>{const c=catOf(r.category_id),s=status(r);return `<div class="card click" data-r="${r.id}" tabindex="0"><div class="row" style="justify-content:space-between"><span class="row"><span class="dot" style="background:${esc(c.color)}"></span><span class="ref">${esc(r.ref)}</span></span><span class="tag ${s[0]}">${s[1]}</span></div><div>${esc(c.name)} · ${fmt(r.created_at)}${mine(r)?' · <b>yours</b>':''}</div>${r.address?`<div class="mute">${esc(r.address)}</div>`:''}<div class="mute">${r.muniRefs.length?'Municipal ref: '+r.muniRefs.map(m=>esc(m.ref)).join(', '):'No municipal reference yet'}</div></div>`}).join('')||'<p class="mute">Nothing matches this filter.</p>'}</div>`;
+  <div style="margin-top:12px">${rows.map(r=>{const c=catOf(r.category_id),s=status(r);return `<div class="card click" data-r="${r.id}" tabindex="0"><div class="row" style="justify-content:space-between"><span class="row"><span class="dot" style="background:${esc(c.color)}"></span><span class="ref">${esc(r.ref)}</span></span><span class="tag ${s[0]}">${s[1]}</span></div><div>${esc(c.name)} · ${fmt(r.created_at)}${mine(r)?' · <b>yours</b>':''}</div>${r.address?`<div class="mute">${esc(r.address)}</div>`:''}${r.pole_number?`<div class="mute">Pole number ${esc(r.pole_number)}</div>`:''}<div class="mute">${r.muniRefs.length?'Municipal ref: '+r.muniRefs.map(m=>esc(m.ref)).join(', '):'No municipal reference yet'}</div></div>`}).join('')||'<p class="mute">Nothing matches this filter.</p>'}</div>`;
   $('flt').value=filter;$('flt').onchange=e=>{filter=e.target.value;renderList()};
   el.querySelectorAll('.card').forEach(c=>{c.onclick=()=>openDetail(+c.dataset.r);c.onkeydown=e=>{if(e.key==='Enter')openDetail(+c.dataset.r)}});
 }
@@ -338,7 +339,7 @@ function portalText(r,c){
   return [
     ['Department',cat.department],['Query',[cat.portal_query||cat.name,r.sub_type].filter(Boolean).join(' – ')],
     ['Name',c&&[c.first_name,c.surname].filter(Boolean).join(' ')],['Phone',c?.phone],['Email',c?.email],
-    ['Street name',r.street_name],['Location description',r.location_desc],['Suburb',r.suburb],['Nearest intersection',r.intersection],['Street number',r.street_number],
+    ['Street name',[r.street_number,r.street_name].filter(Boolean).join(' ')],['Location description',r.location_desc],['Suburb',r.suburb],['Nearest intersection',r.intersection],['Pole number',r.pole_number],
     ['Description',r.description],['GPS',r.lat.toFixed(6)+', '+r.lng.toFixed(6)],['Our reference',r.ref]
   ].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n');
 }
@@ -347,7 +348,7 @@ function openDetail(id){
   if(cur!=='list'||detailId!==id){cur='list';document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p==='list'));document.querySelectorAll('.pane').forEach(s=>s.classList.toggle('on',s.id==='p-list'));if(detailId!==id)map.panTo([r.lat,r.lng])}
   detailId=id;
   const c=catOf(r.category_id),s=status(r),el=$('p-list'),ed=canEdit(r);
-  const facts=[['Portal type',[c.department,c.portal_query,r.sub_type].filter(Boolean).join(' › ')],['Street',[r.street_number,r.street_name].filter(Boolean).join(' ')],['Location',r.location_desc],['Suburb / ward',r.suburb],['Nearest intersection',r.intersection]].filter(x=>x[1]);
+  const facts=[['Portal type',[c.department,c.portal_query,r.sub_type].filter(Boolean).join(' › ')],['Street',[r.street_number,r.street_name].filter(Boolean).join(' ')],['Location',r.location_desc],['Suburb / ward',r.suburb],['Nearest intersection',r.intersection],['Pole number',r.pole_number]].filter(x=>x[1]);
   el.innerHTML=`<button class="btn sm" id="d-back">← All issues</button>
   <h2 style="margin-top:12px"><span class="ref">${esc(r.ref)}</span></h2>
   <div class="row"><span class="dot" style="background:${esc(c.color)}"></span><b>${esc(c.name)}</b><span class="tag ${s[0]}">${s[1]}</span></div>
@@ -411,7 +412,8 @@ function renderSetup(){
   el.innerHTML=`<h2>Issue types</h2>
   ${S.cats.map(c=>`<div class="card"><div class="row"><input type="color" value="${esc(c.color)}" data-f="color" data-id="${esc(c.id)}" aria-label="Colour for ${esc(c.name)}"><input value="${esc(c.name)}" data-f="name" data-id="${esc(c.id)}" style="flex:1" aria-label="Name"><label class="row" style="margin:0;font-weight:500"><input type="checkbox" data-f="active" data-id="${esc(c.id)}" ${c.active?'checked':''}>Shown</label></div>
   <div class="two" style="margin-top:6px"><div><label>Portal department</label><input value="${esc(c.department)}" data-f="department" data-id="${esc(c.id)}" placeholder="e.g. Energy & Electricity"></div><div><label>Portal query</label><input value="${esc(c.portal_query)}" data-f="portal_query" data-id="${esc(c.id)}" placeholder="e.g. Street Lights"></div></div>
-  <label>Fault types, separated by commas</label><input value="${esc((c.subtypes||[]).join(', '))}" data-f="subtypes" data-id="${esc(c.id)}" placeholder="e.g. Single Light Fault, Multiple Lights Fault"></div>`).join('')}
+  <label>Fault types, separated by commas</label><input value="${esc((c.subtypes||[]).join(', '))}" data-f="subtypes" data-id="${esc(c.id)}" placeholder="e.g. Single Light Fault, Multiple Lights Fault">
+  <label class="row" style="font-weight:500"><input type="checkbox" data-f="asks_pole" data-id="${esc(c.id)}" ${c.asks_pole?'checked':''}>Ask for a pole number</label></div>`).join('')}
   <p class="mute">Untick "Shown" to stop offering a type. Existing reports keep it.</p>
   <h3>Add an issue type</h3>
   <div class="row"><input type="color" id="n-col" value="#ff8c00" aria-label="Colour"><input id="n-name" placeholder="e.g. Illegal dumping" style="flex:1" aria-label="New issue type name"><button class="btn dark" id="n-add">Add</button></div>
