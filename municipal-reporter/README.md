@@ -11,7 +11,10 @@ Free tools only:
 
 ## One-off setup
 
-1. **Create the database.** In Supabase, open **SQL Editor → New query**, paste all of `supabase/schema.sql`, and click **Run**.
+1. **Create the database.** In Supabase, open **SQL Editor → New query**, paste all of `supabase/schema.sql`, and click **Run**. Then do the same with `supabase/002_portal_fields.sql`, which adds:
+   - the municipal portal's fields;
+   - private contact details;
+   - photo storage.
 2. **Set the sign-in links.** In Supabase, open **Authentication → URL Configuration**:
    - Set **Site URL** to the app's address, `https://hastur791.github.io/Hastur791/municipal-reporter/`.
    - Add the same address under **Redirect URLs**.

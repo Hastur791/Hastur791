@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Street Fault Log</title>
-<meta name="claude:search" content="An app for logging municipal street faults such as potholes and broken streetlights on a shared map. Signed-in residents click a spot inside the service area, choose a colour-coded issue type and get a reference number; they track municipal reference numbers, closures and their own confirmation of fixes, and everyone can view statistics per quarter and per category. Similar to a 311 or fix-my-street style reporting tool.">
+<meta name="claude:search" content="An app for logging municipal street faults such as potholes and broken streetlights on a shared map. Signed-in residents search for an address or click a spot inside the service area, fill in the same details as the municipal portal, choose a colour-coded issue type and get a reference number; they track municipal reference numbers, closures and their own confirmation of fixes, and everyone can view statistics per quarter and per category. Similar to a 311 or fix-my-street style reporting tool.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
@@ -80,6 +80,15 @@ input[type=checkbox]{width:20px;height:20px}
 .toast.ok{background:var(--tar)}
 .legend{background:var(--bg);color:var(--ink);padding:8px 10px;border-radius:6px;box-shadow:0 1px 5px #0003;font-size:13px;line-height:1.7}
 .legend div{display:flex;align-items:center;gap:6px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.res{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;margin-top:8px;overflow:hidden}
+.res button{background:var(--bg);color:var(--ink);border:0;border-bottom:1px solid var(--line);text-align:left;padding:10px 12px;font:14px Inter,sans-serif;cursor:pointer;min-height:44px}
+.res button:last-child{border-bottom:0}.res button:hover{background:var(--soft)}
+.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:10px 0;font-size:14px}
+.facts dt{color:var(--mute)}.facts dd{margin:0}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin:10px 0}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
+@media(max-width:420px){.two{grid-template-columns:1fr}}
 .mapwrap{position:relative;min-height:0;display:flex;flex-direction:column}
 .mapwrap #map{flex:1}
 .leaflet-container{font:inherit}
@@ -180,24 +189,51 @@ legend.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.id='legend';return 
 legend.addTo(map);
 function drawLegend(){$('legend').innerHTML=S.cats.filter(c=>c.active).map(c=>`<div><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</div>`).join('')+'<div class="mute">Hollow dot = closed</div>'}
 
-let pick=null,draw=null;
+let pick=null,draw=null,results=null,lastQ='',profile=null;
 function hint(t){const h=$('hint');h.hidden=!t;h.textContent=t||''}
+function flash(t){hint(t);setTimeout(()=>hint(''),3500)}
+function setPick(lat,lng,a,pre){
+  const old=pick||{};
+  pick={lat,lng,area:a.name,cat:old.cat||null,sub:old.sub||'',suburb:a.portal_suburb||'',street_name:'',street_number:'',location_desc:old.location_desc||'',intersection:'',desc:old.desc||'',address:'',files:old.files||[],contact:old.contact||null,...(pre||{})};
+  draftLayer.clearLayers();L.circleMarker([lat,lng],{radius:11,color:'#22272b',weight:3,dashArray:'3 3',fillOpacity:0}).addTo(draftLayer);
+  lastRef=null;detailId=null;tab('report');lookup(pick);
+}
 map.on('click',e=>{
   if(draw){draw.pts.push([+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]);drawDraft();return}
   if(!loaded)return;
   const a=areaAt(e.latlng);
-  if(!a){hint('That spot is outside the service area. Click inside the outlined area.');setTimeout(()=>hint(''),2500);return}
-  pick={lat:e.latlng.lat,lng:e.latlng.lng,cat:pick?.cat||null,area:a.name,address:'',desc:pick?.desc||''};
-  draftLayer.clearLayers();L.circleMarker([pick.lat,pick.lng],{radius:11,color:'#22272b',weight:3,dashArray:'3 3',fillOpacity:0}).addTo(draftLayer);
-  lastRef=null;tab('report');lookup(pick);
+  if(!a){flash('That spot is outside the service area. Click inside the outlined area.');return}
+  setPick(e.latlng.lat,e.latlng.lng,a,pick?{street_number:''}:null);
 });
+const fromAddr=a=>({street_name:a.road||'',street_number:a.house_number||'',address:[[a.house_number,a.road].filter(Boolean).join(' '),a.suburb||a.neighbourhood].filter(Boolean).join(', ')});
 async function lookup(p){
   try{
     const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${p.lat}&lon=${p.lng}`,{headers:{'Accept-Language':'en'}});
-    const j=await r.json(),a=j.address||{};
-    const line=[[a.house_number,a.road].filter(Boolean).join(' '),a.suburb||a.neighbourhood].filter(Boolean).join(', ');
-    if(pick===p){p.address=line||j.display_name||'';const el=$('f-addr');if(el)el.value=p.address}
+    const j=await r.json(),f=fromAddr(j.address||{});
+    if(pick!==p)return;
+    for(const k of ['street_name','street_number','address'])if(!p[k])p[k]=f[k];
+    if(!p.address)p.address=j.display_name||'';
+    if(cur==='report')renderReport();
   }catch(e){}
+}
+async function search(q){
+  lastQ=q;if(!q.trim())return;
+  const b=L.latLngBounds(S.areas.flatMap(a=>a.pts)).pad(.3);
+  results='loading';renderReport();
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=za&bounded=1&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}&q=${encodeURIComponent(q)}`,{headers:{'Accept-Language':'en'}});
+    results=await r.json();
+  }catch(e){results=[]}
+  renderReport();
+}
+function goResult(i){
+  const x=results[i],lat=+x.lat,lng=+x.lon,a=areaAt({lat,lng});
+  map.setView([lat,lng],18);results=null;
+  if(!a){flash('That address is outside the service area.');renderReport();return}
+  const f=fromAddr(x.address||{}),typed=(lastQ.match(/^\s*(\d+[A-Za-z]?)\b/)||[])[1];
+  if(typed&&!f.street_number)f.street_number=typed;
+  setPick(lat,lng,a,f);
+  flash(f.street_number&&!x.address?.house_number?'Pin placed on the street. Click the exact spot on the map to move it.':'Pin placed. Click the map to move it if needed.');
 }
 
 // ---------- tabs ----------
@@ -208,37 +244,80 @@ $('who').onclick=()=>tab('account');
 
 // ---------- report ----------
 let lastRef=null;
+const LOCS=['Corner','In front of','Opposite','Next to','Between','Behind'];
+const inp=(id,k,ph,extra)=>`<input id="${id}" data-k="${k}" value="${esc(pick[k])}" placeholder="${esc(ph||'')}" ${extra||''}>`;
+async function shrink(file){
+  try{const bm=await createImageBitmap(file),s=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+    c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.8));}catch(e){return file}
+}
+async function uploadPhotos(r,files){
+  const paths=[];
+  for(let i=0;i<files.length;i++){
+    const path=`${user.id}/${r.id}/${Date.now()}-${i}.jpg`,blob=await shrink(files[i]);
+    const {error}=await sb.storage.from('report-photos').upload(path,blob,{contentType:'image/jpeg'});
+    if(error)fail(error,'A photo was not uploaded');else paths.push(path);
+  }
+  if(paths.length){const {error}=await sb.from('reports').update({photo_paths:[...(r.photo_paths||[]),...paths]}).eq('id',r.id);if(error)fail(error,'Photos uploaded but not linked')}
+}
+const photoUrl=p=>sb.storage.from('report-photos').getPublicUrl(p).data.publicUrl;
 function renderReport(){
   const el=$('p-report');
   if(!loaded){el.innerHTML='<p class="mute">Loading…</p>';return}
   let h='';
-  if(lastRef){const r=S.reports.find(x=>x.ref===lastRef);if(r)h+=`<div class="ticket"><div>Issue logged. Your reference number:</div><div class="ref">${esc(r.ref)}</div><div>${esc(catOf(r.category_id).name)} · ${fmt(r.created_at)}</div></div>`}
+  if(lastRef){const r=S.reports.find(x=>x.ref===lastRef);if(r)h+=`<div class="ticket"><div>Issue logged. Your reference number:</div><div class="ref">${esc(r.ref)}</div><div>${esc(catOf(r.category_id).name)} · ${fmt(r.created_at)}</div><button class="btn sm dark" id="tk-open" style="margin-top:8px">Open it to copy for the municipal portal</button></div>`}
+  h+=`<form id="srch"><label for="q">Find an address</label><div class="row"><input id="q" placeholder="e.g. 11 Smuts Street" value="${esc(lastQ)}" style="flex:1 1 180px" autocomplete="off"><button class="btn dark">Find</button></div></form>`;
+  if(results==='loading')h+='<p class="mute" style="margin-top:8px">Searching…</p>';
+  else if(results)h+=results.length?`<div class="res">${results.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.display_name.split(',').slice(0,3).join(','))}</button>`).join('')}</div>`:'<p class="mute" style="margin-top:8px">No match inside the service area. Try just the street name, or click the spot on the map.</p>';
   if(!pick){
-    h+=`<h2>Report an issue</h2><p>Click a spot on the map inside the outlined area, then choose what's wrong there.</p><p class="mute">Areas outside the outline are greyed out. ${user?'':'You can look around without an account; you need to sign in to log an issue.'}</p>`;
-    el.innerHTML=h;return;
+    h+=`<h2 style="margin-top:18px">Report an issue</h2><p>Find an address above, or click a spot on the map inside the outlined area. Then choose what's wrong there.</p><p class="mute">Areas outside the outline are greyed out. ${user?'':'You can look around without an account; you need to sign in to log an issue.'}</p>`;
+    el.innerHTML=h;bindSearch(el);if($('tk-open'))$('tk-open').onclick=()=>{const r=S.reports.find(x=>x.ref===lastRef);if(r)openDetail(r.id)};return;
   }
-  const cats=S.cats.filter(c=>c.active);
-  h+=`<h2>New report</h2><p class="mute">${pick.lat.toFixed(5)}, ${pick.lng.toFixed(5)} · ${esc(pick.area)}</p>
+  if(user&&!pick.contact)pick.contact={first_name:profile?.first_name||'',surname:profile?.surname||'',phone:profile?.phone||'',email:user.email||''};
+  const ct=pick.contact||{},cats=S.cats.filter(c=>c.active),cat=S.cats.find(c=>c.id===pick.cat);
+  h+=`<h2 style="margin-top:18px">New report</h2><p class="mute">${pick.lat.toFixed(5)}, ${pick.lng.toFixed(5)} · ${esc(pick.area)}</p>
   <label>What is the issue?</label><div class="cats">${cats.map(c=>`<button type="button" class="cat" data-c="${esc(c.id)}" aria-pressed="${pick.cat===c.id}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')}</div>
-  <label for="f-addr">Nearest address</label><input id="f-addr" value="${esc(pick.address)}" placeholder="Looking up address…">
-  <label for="f-desc">Details (optional)</label><textarea id="f-desc" placeholder="e.g. Deep pothole in front of no. 12">${esc(pick.desc)}</textarea>
-  <label for="f-mref">Municipal reference number (if you already have one)</label><input id="f-mref" placeholder="Can be added later">
+  ${cat&&cat.department?`<p class="mute" style="margin-top:8px">Municipal portal: ${esc(cat.department)} › ${esc(cat.portal_query||cat.name)}</p>`:''}
+  ${cat&&cat.subtypes?.length?`<label for="f-sub">Type of fault</label><select id="f-sub" data-k="sub"><option value="">Choose…</option>${cat.subtypes.map(s=>`<option ${pick.sub===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`:''}
+  ${user?`<h3>Contact information</h3><p class="mute">Private: only you and the administrators can see this.</p>
+  <div class="two"><div><label for="c-fn">First name</label><input id="c-fn" data-c="first_name" value="${esc(ct.first_name)}" autocomplete="given-name"></div><div><label for="c-sn">Surname</label><input id="c-sn" data-c="surname" value="${esc(ct.surname)}" autocomplete="family-name"></div>
+  <div><label for="c-ph">Phone</label><input id="c-ph" data-c="phone" value="${esc(ct.phone)}" type="tel" autocomplete="tel"></div><div><label for="c-em">Email</label><input id="c-em" data-c="email" value="${esc(ct.email)}" type="email" autocomplete="email"></div></div>`:''}
+  <h3>Query details</h3>
+  <div class="two"><div><label for="f-st">Street name</label>${inp('f-st','street_name','e.g. Smuts Street')}</div><div><label for="f-no">Street number</label>${inp('f-no','street_number','e.g. 11','inputmode="numeric"')}</div></div>
+  <label for="f-loc">Location description</label>${inp('f-loc','location_desc','e.g. Corner','list="locs"')}<datalist id="locs">${LOCS.map(x=>`<option value="${x}">`).join('')}</datalist>
+  <label for="f-sbb">Suburb / ward</label>${inp('f-sbb','suburb','e.g. LYTTELTON MANOR X01 - NA - WARD 79')}
+  <label for="f-int">Nearest intersection</label>${inp('f-int','intersection','e.g. Fitzpatrick Road and Smuts Street')}
+  <label for="f-desc">Description</label><textarea id="f-desc" data-k="desc" placeholder="e.g. Light has been out for two weeks; safety risk at night">${esc(pick.desc)}</textarea>
+  <label for="f-ph">Photos (optional)</label><input id="f-ph" type="file" accept="image/*" multiple>${pick.files.length?`<p class="mute">${pick.files.length} photo${pick.files.length===1?'':'s'} chosen</p>`:''}
+  <label for="f-mref">Municipal reference number (if you already have one)</label><input id="f-mref" data-k="mref" value="${esc(pick.mref)}" placeholder="Can be added later">
   <div class="row" style="margin-top:14px">${user?`<button class="btn go" id="f-save" ${pick.cat?'':'disabled'}>Log issue</button>`:`<button class="btn go" id="f-login">Sign in to log this issue</button>`}<button class="btn" id="f-cancel">Cancel</button></div>`;
-  el.innerHTML=h;
-  el.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{pick.cat=b.dataset.c;el.querySelectorAll('.cat').forEach(x=>x.setAttribute('aria-pressed',x===b));if($('f-save'))$('f-save').disabled=false});
-  $('f-addr').oninput=e=>pick.address=e.target.value;
-  $('f-desc').oninput=e=>pick.desc=e.target.value;
+  el.innerHTML=h;bindSearch(el);
+  el.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{if(pick.cat!==b.dataset.c){pick.cat=b.dataset.c;pick.sub=''}renderReport()});
+  el.querySelectorAll('[data-k]').forEach(i=>i.oninput=i.onchange=()=>pick[i.dataset.k]=i.value);
+  el.querySelectorAll('[data-c]').forEach(i=>{if(i.tagName==='INPUT')i.oninput=()=>pick.contact[i.dataset.c]=i.value});
+  $('f-ph').onchange=e=>{pick.files=[...e.target.files].slice(0,6);renderReport()};
   $('f-cancel').onclick=()=>{pick=null;draftLayer.clearLayers();renderReport()};
   if($('f-login'))$('f-login').onclick=()=>tab('account');
-  if($('f-save'))$('f-save').onclick=async()=>{
-    if(!pick.cat)return;
-    const b=$('f-save');b.disabled=true;b.textContent='Saving…';
-    const {data,error}=await sb.from('reports').insert({category_id:pick.cat,lat:pick.lat,lng:pick.lng,address:pick.address.trim()||null,description:$('f-desc').value.trim()||null}).select().single();
-    if(error){fail(error,'Could not log the issue');b.disabled=false;b.textContent='Log issue';return}
-    const m=$('f-mref').value.trim();
-    if(m){const x=await sb.from('muni_refs').insert({report_id:data.id,ref:m});if(x.error)fail(x.error,'Issue logged, but the municipal reference was not saved')}
-    lastRef=data.ref;pick=null;draftLayer.clearLayers();await loadAll();
-  };
+  if($('f-save'))$('f-save').onclick=saveReport;
+}
+function bindSearch(el){
+  $('srch').onsubmit=e=>{e.preventDefault();search($('q').value)};
+  el.querySelectorAll('.res button').forEach(b=>b.onclick=()=>goResult(+b.dataset.i));
+}
+async function saveReport(){
+  if(!pick.cat)return;
+  const b=$('f-save');b.disabled=true;b.textContent='Saving…';
+  const t=v=>(v||'').trim()||null,p=pick;
+  const {data,error}=await sb.from('reports').insert({category_id:p.cat,lat:p.lat,lng:p.lng,address:t(p.address),description:t(p.desc),sub_type:t(p.sub),street_name:t(p.street_name),street_number:t(p.street_number),location_desc:t(p.location_desc),suburb:t(p.suburb),intersection:t(p.intersection)}).select().single();
+  if(error){fail(error,'Could not log the issue');b.disabled=false;b.textContent='Log issue';return}
+  const c=p.contact||{};
+  const x1=await sb.from('report_contacts').insert({report_id:data.id,first_name:t(c.first_name),surname:t(c.surname),phone:t(c.phone),email:t(c.email)});
+  if(x1.error)fail(x1.error,'Issue logged, but contact details were not saved');
+  profile={first_name:t(c.first_name),surname:t(c.surname),phone:t(c.phone)};
+  sb.from('profiles').upsert({user_id:user.id,...profile}).then(({error})=>{if(error)console.warn(error)});
+  if(t(p.mref)){const x=await sb.from('muni_refs').insert({report_id:data.id,ref:t(p.mref)});if(x.error)fail(x.error,'Issue logged, but the municipal reference was not saved')}
+  if(p.files.length){b.textContent='Uploading photos…';await uploadPhotos(data,p.files)}
+  lastRef=data.ref;pick=null;draftLayer.clearLayers();await loadAll();
 }
 
 // ---------- list & detail ----------
@@ -254,16 +333,30 @@ function renderList(){
   el.querySelectorAll('.card').forEach(c=>{c.onclick=()=>openDetail(+c.dataset.r);c.onkeydown=e=>{if(e.key==='Enter')openDetail(+c.dataset.r)}});
 }
 async function upd(r,patch){const {error}=await sb.from('reports').update(patch).eq('id',r.id);if(error)fail(error,'Could not update');await loadAll()}
+function portalText(r,c){
+  const cat=catOf(r.category_id);
+  return [
+    ['Department',cat.department],['Query',[cat.portal_query||cat.name,r.sub_type].filter(Boolean).join(' – ')],
+    ['Name',c&&[c.first_name,c.surname].filter(Boolean).join(' ')],['Phone',c?.phone],['Email',c?.email],
+    ['Street name',r.street_name],['Location description',r.location_desc],['Suburb',r.suburb],['Nearest intersection',r.intersection],['Street number',r.street_number],
+    ['Description',r.description],['GPS',r.lat.toFixed(6)+', '+r.lng.toFixed(6)],['Our reference',r.ref]
+  ].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n');
+}
 function openDetail(id){
   const r=S.reports.find(x=>x.id===id);if(!r){detailId=null;return renderList()}
-  if(cur!=='list'){detailId=id;cur='list';document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p==='list'));document.querySelectorAll('.pane').forEach(s=>s.classList.toggle('on',s.id==='p-list'));map.panTo([r.lat,r.lng])}
+  if(cur!=='list'||detailId!==id){cur='list';document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p==='list'));document.querySelectorAll('.pane').forEach(s=>s.classList.toggle('on',s.id==='p-list'));if(detailId!==id)map.panTo([r.lat,r.lng])}
   detailId=id;
   const c=catOf(r.category_id),s=status(r),el=$('p-list'),ed=canEdit(r);
+  const facts=[['Portal type',[c.department,c.portal_query,r.sub_type].filter(Boolean).join(' › ')],['Street',[r.street_number,r.street_name].filter(Boolean).join(' ')],['Location',r.location_desc],['Suburb / ward',r.suburb],['Nearest intersection',r.intersection]].filter(x=>x[1]);
   el.innerHTML=`<button class="btn sm" id="d-back">← All issues</button>
   <h2 style="margin-top:12px"><span class="ref">${esc(r.ref)}</span></h2>
   <div class="row"><span class="dot" style="background:${esc(c.color)}"></span><b>${esc(c.name)}</b><span class="tag ${s[0]}">${s[1]}</span></div>
   <p class="mute" style="margin-top:6px">Logged ${fmt(r.created_at)}${mine(r)?' by you':''} · ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}</p>
-  ${r.address?`<p>${esc(r.address)}</p>`:''}${r.description?`<p>${esc(r.description)}</p>`:''}
+  ${facts.length?`<dl class="facts">${facts.map(f=>`<dt>${f[0]}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>`:r.address?`<p>${esc(r.address)}</p>`:''}
+  ${r.description?`<p>${esc(r.description)}</p>`:''}
+  ${(r.photo_paths||[]).length?`<div class="photos">${r.photo_paths.map(p=>`<a href="${esc(photoUrl(p))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p))}" alt="Photo of the issue" loading="lazy"></a>`).join('')}</div>`:''}
+  ${ed?`<div id="d-contact"><p class="mute">Loading contact details…</p></div>
+  <div class="row" style="margin-top:8px"><button class="btn dark" id="d-copy">Copy for municipal portal</button><label class="btn" for="d-ph" style="margin:0">Add photos</label><input id="d-ph" type="file" accept="image/*" multiple hidden></div>`:''}
   <h3>Municipal reference numbers</h3>
   ${r.muniRefs.length?`<ol class="mrefs">${r.muniRefs.map(m=>`<li><b>${esc(m.ref)}</b> <span class="mute">${fmt(m.logged_on)}${m.note?' · '+esc(m.note):''}</span>${user&&(m.created_by===user.id||admin)?` <button class="x" data-del="${m.id}">remove</button>`:''}</li>`).join('')}</ol>`:'<p class="mute">None yet.</p>'}
   ${ed?`<div class="row"><input id="d-mref" placeholder="e.g. MUN-123456" style="flex:1 1 140px" aria-label="Municipal reference number"><button class="btn dark" id="d-add">Add</button></div>
@@ -278,6 +371,13 @@ function openDetail(id){
   $('d-back').onclick=()=>{detailId=null;renderList()};
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('muni_refs').delete().eq('id',+b.dataset.del);if(error)fail(error,'Could not remove');await loadAll()});
   if(!ed)return;
+  let contact=null;
+  sb.from('report_contacts').select('*').eq('report_id',r.id).maybeSingle().then(({data})=>{
+    contact=data;const box=$('d-contact');if(!box||detailId!==id)return;
+    box.innerHTML=data?`<dl class="facts"><dt>Contact</dt><dd>${esc([data.first_name,data.surname].filter(Boolean).join(' '))}</dd>${data.phone?`<dt>Phone</dt><dd>${esc(data.phone)}</dd>`:''}${data.email?`<dt>Email</dt><dd>${esc(data.email)}</dd>`:''}</dl><p class="mute">Contact details are private to the reporter and administrators.</p>`:'<p class="mute">No contact details saved.</p>';
+  });
+  $('d-copy').onclick=async()=>{try{await navigator.clipboard.writeText(portalText(r,contact));toast('Copied. Paste it into the municipal portal.',1)}catch(e){toast('Your browser blocked copying')}};
+  $('d-ph').onchange=async e=>{const f=[...e.target.files].slice(0,6);if(!f.length)return;toast('Uploading photos…',1);await uploadPhotos(r,f);await loadAll()};
   $('d-add').onclick=async()=>{const v=$('d-mref').value.trim();if(!v)return;const {error}=await sb.from('muni_refs').insert({report_id:r.id,ref:v,note:$('d-note').value.trim()||null});if(error)fail(error,'Could not add');await loadAll()};
   if($('d-muni'))$('d-muni').onclick=()=>upd(r,{muni_closed_on:today()});
   if($('d-user'))$('d-user').onclick=()=>upd(r,{user_confirmed_on:today()});
@@ -309,18 +409,21 @@ function renderSetup(){
   const el=$('p-setup');
   if(!admin){el.innerHTML='<p class="mute">Only administrators can change issue types and areas.</p>';return}
   el.innerHTML=`<h2>Issue types</h2>
-  ${S.cats.map(c=>`<div class="row" style="margin-bottom:6px"><input type="color" value="${esc(c.color)}" data-ci="${esc(c.id)}" aria-label="Colour for ${esc(c.name)}"><input value="${esc(c.name)}" data-cn="${esc(c.id)}" style="flex:1" aria-label="Name"><label class="row" style="margin:0;font-weight:500"><input type="checkbox" data-ca="${esc(c.id)}" ${c.active?'checked':''}>Shown</label></div>`).join('')}
+  ${S.cats.map(c=>`<div class="card"><div class="row"><input type="color" value="${esc(c.color)}" data-f="color" data-id="${esc(c.id)}" aria-label="Colour for ${esc(c.name)}"><input value="${esc(c.name)}" data-f="name" data-id="${esc(c.id)}" style="flex:1" aria-label="Name"><label class="row" style="margin:0;font-weight:500"><input type="checkbox" data-f="active" data-id="${esc(c.id)}" ${c.active?'checked':''}>Shown</label></div>
+  <div class="two" style="margin-top:6px"><div><label>Portal department</label><input value="${esc(c.department)}" data-f="department" data-id="${esc(c.id)}" placeholder="e.g. Energy & Electricity"></div><div><label>Portal query</label><input value="${esc(c.portal_query)}" data-f="portal_query" data-id="${esc(c.id)}" placeholder="e.g. Street Lights"></div></div>
+  <label>Fault types, separated by commas</label><input value="${esc((c.subtypes||[]).join(', '))}" data-f="subtypes" data-id="${esc(c.id)}" placeholder="e.g. Single Light Fault, Multiple Lights Fault"></div>`).join('')}
   <p class="mute">Untick "Shown" to stop offering a type. Existing reports keep it.</p>
   <h3>Add an issue type</h3>
-  <div class="row"><input type="color" id="n-col" value="#ff8c00" aria-label="Colour"><input id="n-name" placeholder="e.g. Illegal dumping" style="flex:1"><button class="btn dark" id="n-add">Add</button></div>
+  <div class="row"><input type="color" id="n-col" value="#ff8c00" aria-label="Colour"><input id="n-name" placeholder="e.g. Illegal dumping" style="flex:1" aria-label="New issue type name"><button class="btn dark" id="n-add">Add</button></div>
   <h2 style="margin-top:24px">Service areas</h2>
-  ${S.areas.map(a=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(a.name)}</b><span class="row"><button class="btn sm" data-ar="${esc(a.id)}">Redraw</button>${S.areas.length>1?`<button class="btn sm" data-ad="${esc(a.id)}">Remove</button>`:''}</span></div><span class="mute">${a.pts.length} corner points</span></div>`).join('')}
+  ${S.areas.map(a=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(a.name)}</b><span class="row"><button class="btn sm" data-ar="${esc(a.id)}">Redraw</button>${S.areas.length>1?`<button class="btn sm" data-ad="${esc(a.id)}">Remove</button>`:''}</span></div><span class="mute">${a.pts.length} corner points</span>
+  <label>Suburb / ward on the portal</label><input value="${esc(a.portal_suburb)}" data-as="${esc(a.id)}" placeholder="e.g. LYTTELTON MANOR X01 - NA - WARD 79"></div>`).join('')}
   <div id="drawBox"></div>
   <button class="btn" id="a-new">Add a new area</button>`;
-  const cu=async(id,patch)=>{const {error}=await sb.from('categories').update(patch).eq('id',id);if(error)fail(error,'Could not save');await loadAll()};
-  el.querySelectorAll('[data-ci]').forEach(i=>i.onchange=()=>cu(i.dataset.ci,{color:i.value}));
-  el.querySelectorAll('[data-cn]').forEach(i=>i.onchange=()=>{if(i.value.trim())cu(i.dataset.cn,{name:i.value.trim()})});
-  el.querySelectorAll('[data-ca]').forEach(i=>i.onchange=()=>cu(i.dataset.ca,{active:i.checked}));
+  const cu=async(id,patch)=>{const {error}=await sb.from('categories').update(patch).eq('id',id);if(error)fail(error,'Could not save');else toast('Saved',1);await loadAll()};
+  el.querySelectorAll('[data-f]').forEach(i=>i.onchange=()=>{const f=i.dataset.f,v=i.type==='checkbox'?i.checked:i.value.trim();
+    if(f==='name'&&!v)return;cu(i.dataset.id,{[f]:f==='subtypes'?v.split(',').map(s=>s.trim()).filter(Boolean):(v===''?null:v)})});
+  el.querySelectorAll('[data-as]').forEach(i=>i.onchange=async()=>{const {error}=await sb.from('areas').update({portal_suburb:i.value.trim()||null}).eq('id',i.dataset.as);if(error)fail(error,'Could not save');else toast('Saved',1);await loadAll()});
   $('n-add').onclick=async()=>{const n=$('n-name').value.trim();if(!n)return;const {error}=await sb.from('categories').insert({name:n,color:$('n-col').value,sort:Math.max(0,...S.cats.map(c=>c.sort))+1});if(error)fail(error,'Could not add');await loadAll()};
   el.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>startDraw(b.dataset.ar));
   el.querySelectorAll('[data-ad]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('areas').update({active:false}).eq('id',b.dataset.ad);if(error)fail(error,'Could not remove');await loadAll()});
@@ -371,7 +474,9 @@ function renderAccount(){
 }
 async function refreshAdmin(){
   admin=false;
-  if(user){const {data,error}=await sb.rpc('is_admin');admin=!error&&!!data}
+  profile=null;
+  if(user){const {data,error}=await sb.rpc('is_admin');admin=!error&&!!data;
+    const pr=await sb.from('profiles').select('*').eq('user_id',user.id).maybeSingle();profile=pr.data||null}
   $('who').textContent=user?user.email:'Sign in';
   $('t-setup').hidden=!admin;
   if(!admin&&cur==='setup')tab('report');else rerender();
