@@ -124,7 +124,7 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const fmt=iso=>{if(!iso)return '';const d=new Date(iso.length===10?iso+'T12:00':iso);return d.toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})};
-let qMode='cal';try{qMode=localStorage.getItem('sfl.qmode')||'cal'}catch(e){}
+let qMode='fy';try{qMode=localStorage.getItem('sfl.qmode')||'fy'}catch(e){}
 const quarter=iso=>{const d=new Date(iso),y=d.getFullYear(),m=d.getMonth();
   if(qMode==='cal')return y+' Q'+(Math.floor(m/3)+1);
   const fy=m>=6?y:y-1;return 'FY'+fy+'/'+String(fy+1).slice(2)+' Q'+(Math.floor(((m+6)%12)/3)+1)};
@@ -295,9 +295,9 @@ function renderStats(){
   $('p-stats').innerHTML=`<h2>${open} of ${R.length} issue${R.length===1?'':'s'} still open</h2>
   <div class="figs"><div class="fig"><b>${R.length}</b><span>Total logged</span></div><div class="fig"><b>${open}</b><span>Open</span></div><div class="fig"><b>${muni}</b><span>Closed by municipality</span></div><div class="fig"><b>${usr}</b><span>Confirmed fixed by reporter</span></div></div>
   <p class="mute" style="margin-top:8px">${relog} issue${relog===1?'':'s'} needed more than one municipal reference (re-logged after a poor repair).</p>
-  <div class="row" style="justify-content:space-between;margin-top:18px"><h3 style="margin:0">Issues logged per quarter</h3><div class="seg"><button id="q-cal" aria-pressed="${qMode==='cal'}">Calendar</button><button id="q-fy" aria-pressed="${qMode==='fy'}">Municipal FY</button></div></div>
+  <div class="row" style="justify-content:space-between;margin-top:18px"><h3 style="margin:0">Issues logged per quarter</h3><div class="seg"><button id="q-fy" aria-pressed="${qMode==='fy'}">Municipal FY</button><button id="q-cal" aria-pressed="${qMode==='cal'}">Calendar</button></div></div>
   ${bars(qs)||'<p class="mute">No issues yet.</p>'}
-  <p class="mute">${qMode==='cal'?'Calendar quarters: Q1 is January to March.':'Municipal financial year runs July to June: Q1 is July to September.'}</p>
+  <p class="mute">${qMode==='cal'?'Calendar quarters: Q1 is January to March.':'Municipal financial year runs 1 July to 30 June: Q1 is July–September, Q2 October–December, Q3 January–March, Q4 April–June.'}</p>
   <h3>Issues logged per category</h3>${bars(cs)}
   <h3>Closed vs confirmed</h3>${bars([{l:'Closed by municipality',n:muni},{l:'Confirmed by reporter',n:usr}])}`;
   const setQ=m=>{qMode=m;try{localStorage.setItem('sfl.qmode',m)}catch(e){}renderStats()};
