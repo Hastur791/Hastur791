@@ -212,6 +212,7 @@ async function lookup(p){
     const j=await r.json(),f=fromAddr(j.address||{});
     if(pick!==p)return;
     for(const k of ['street_name','street_number','address'])if(!p[k])p[k]=f[k];
+    const sbb=(j.address||{}).suburb||(j.address||{}).neighbourhood;if(!p.suburb&&sbb)p.suburb=sbb.toUpperCase();
     if(!p.address)p.address=j.display_name||'';
     if(cur==='report')renderReport();
   }catch(e){}
@@ -421,7 +422,9 @@ function renderSetup(){
   ${S.areas.map(a=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(a.name)}</b><span class="row"><button class="btn sm" data-ar="${esc(a.id)}">Redraw</button>${S.areas.length>1?`<button class="btn sm" data-ad="${esc(a.id)}">Remove</button>`:''}</span></div><span class="mute">${a.pts.length} corner points</span>
   <label>Suburb / ward on the portal</label><input value="${esc(a.portal_suburb)}" data-as="${esc(a.id)}" placeholder="e.g. LYTTELTON MANOR X01 - NA - WARD 79"></div>`).join('')}
   <div id="drawBox"></div>
-  <button class="btn" id="a-new">Add a new area</button>`;
+  <div class="row"><button class="btn" id="a-new">Draw a new area</button><label class="btn" for="a-file" style="margin:0">Import area from file</label><input id="a-file" type="file" accept=".geojson,.json,.kml,application/geo+json,application/vnd.google-earth.kml+xml" hidden></div>
+  <p class="mute" style="margin-top:6px">Import takes a GeoJSON or KML file, e.g. the official ward boundary from the Municipal Demarcation Board.</p>
+  <div id="impBox"></div>`;
   const cu=async(id,patch)=>{const {error}=await sb.from('categories').update(patch).eq('id',id);if(error)fail(error,'Could not save');else toast('Saved',1);await loadAll()};
   el.querySelectorAll('[data-f]').forEach(i=>i.onchange=()=>{const f=i.dataset.f,v=i.type==='checkbox'?i.checked:i.value.trim();
     if(f==='name'&&!v)return;cu(i.dataset.id,{[f]:f==='subtypes'?v.split(',').map(s=>s.trim()).filter(Boolean):(v===''?null:v)})});
@@ -430,8 +433,71 @@ function renderSetup(){
   el.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>startDraw(b.dataset.ar));
   el.querySelectorAll('[data-ad]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('areas').update({active:false}).eq('id',b.dataset.ad);if(error)fail(error,'Could not remove');await loadAll()});
   $('a-new').onclick=()=>startDraw(null);
+  $('a-file').onchange=e=>{const fl=e.target.files[0];if(fl)importFile(fl);e.target.value=''};
   if(draw)drawPanel();
+  if(imp)renderImport();
 }
+// ---------- import area boundary from a GeoJSON or KML file ----------
+let imp=null;
+const propName=p=>{const k=Object.keys(p||{});for(const want of ['wardlabel','ward_label','name','label','wardno','ward_no','ward','wardid','ward_id']){const x=k.find(y=>y.toLowerCase()===want);if(x&&p[x]!=null&&p[x]!=='')return (/^\d+$/.test(String(p[x]))&&/^ward/i.test(x)&&String(p[x]).length<5?'Ward ':'')+p[x]}return k.slice(0,3).map(x=>p[x]).join(' · ')||'Area'};
+const isWard79=p=>Object.entries(p.props).some(([k,v])=>{v=String(v??'');return /ward/i.test(k)&&(/^0*79$/.test(v)||/\bward\s*0*79\b/i.test(v)||(/^\d{8}$/.test(v)&&v.startsWith('799')&&v.endsWith('079')))})||/\bward\s*0*79\b/i.test(p.label);
+function geoParts(g){
+  const out=[],feats=g.type==='FeatureCollection'?g.features:g.type==='Feature'?[g]:[{geometry:g,properties:{}}];
+  feats.forEach(f=>{const gm=f.geometry;if(!gm)return;const polys=gm.type==='Polygon'?[gm.coordinates]:gm.type==='MultiPolygon'?gm.coordinates:[];
+    polys.forEach((p,i)=>out.push({label:propName(f.properties)+(polys.length>1?' (part '+(i+1)+')':''),props:f.properties||{},ring:p[0].map(c=>[+(+c[1]).toFixed(6),+(+c[0]).toFixed(6)])}))});
+  return out;
+}
+function kmlParts(txt){
+  const d=new DOMParser().parseFromString(txt,'application/xml'),out=[];
+  d.querySelectorAll('Placemark').forEach(pm=>{
+    const nm=pm.querySelector('name')?.textContent||[...pm.querySelectorAll('SimpleData,Data')].slice(0,3).map(x=>x.textContent).join(' · ');
+    const props={};pm.querySelectorAll('SimpleData').forEach(x=>props[x.getAttribute('name')]=x.textContent);
+    const polys=pm.querySelectorAll('Polygon');
+    polys.forEach((pg,i)=>{const c=pg.querySelector('outerBoundaryIs coordinates')||pg.querySelector('coordinates');if(!c)return;
+      const ring=c.textContent.trim().split(/\s+/).map(s=>s.split(',')).filter(a=>a.length>=2).map(a=>[+(+a[1]).toFixed(6),+(+a[0]).toFixed(6)]);
+      out.push({label:(props.WardLabel||props.WardID||nm||'Area')+(polys.length>1?' (part '+(i+1)+')':''),props,ring})});
+  });
+  return out;
+}
+async function importFile(file){
+  try{
+    const txt=await file.text();let parts;
+    if(/\.kml$/i.test(file.name)||txt.trimStart().startsWith('<'))parts=kmlParts(txt);else parts=geoParts(JSON.parse(txt));
+    parts=parts.filter(p=>p.ring.length>=3);
+    if(!parts.length)return toast('No area outlines found in that file. Use a GeoJSON or KML file of the ward.');
+    const bad=parts.some(p=>p.ring.some(([y,x])=>y<-35||y>-22||x<16||x>33));
+    if(bad)return toast('That file is not in latitude/longitude (WGS84). Download it as GeoJSON or KML instead.');
+    const hit=parts.length===1?[0]:parts.map((p,i)=>isWard79(p)?i:-1).filter(i=>i>=0);
+    imp={parts,filter:'',sel:hit,name:hit.length?parts[hit[0]].label.replace(/ \(part \d+\)$/,''):''};
+    renderImport();
+  }catch(e){fail(e,'Could not read that file')}
+}
+function renderImport(){
+  const b=$('impBox');if(!b)return;if(!imp){b.innerHTML='';return}
+  const f=imp.filter.trim().toLowerCase(),list=imp.parts.map((p,i)=>({p,i})).filter(x=>imp.sel.includes(x.i)||!f||(x.p.label+' '+Object.values(x.p.props).join(' ')).toLowerCase().includes(f)).sort((a,b)=>imp.sel.includes(b.i)-imp.sel.includes(a.i)).slice(0,60);
+  b.innerHTML=`<div class="card" style="border-color:#e0b21f"><b>Import area</b><p class="mute">${imp.parts.length} outline${imp.parts.length===1?'':'s'} in the file.${imp.parts.length>1?(imp.sel.length?' Ward 79 is ticked; check it on the map before saving.':' Tick the one(s) for your ward.'):''}</p>
+  ${imp.parts.length>1?`<label for="imp-f">Filter</label><input id="imp-f" value="${esc(imp.filter)}" placeholder="Type to narrow the list, e.g. Ward 79">
+  <div style="max-height:220px;overflow:auto;margin-top:8px">${list.map(x=>`<label class="row" style="font-weight:500;margin:4px 0"><input type="checkbox" data-pi="${x.i}" ${imp.sel.includes(x.i)?'checked':''}>${esc(x.p.label)} <span class="mute">${x.p.ring.length} points</span></label>`).join('')||'<p class="mute">No outline matches that filter.</p>'}</div>`:''}
+  <label for="imp-n">Area name</label><input id="imp-n" value="${esc(imp.name)}" placeholder="e.g. Ward 79">
+  <label class="row" style="font-weight:500"><input type="checkbox" id="imp-r" ${imp.replace?'checked':''}>Replace all current areas with this one</label>
+  <div class="row" style="margin-top:10px"><button class="btn go" id="imp-save" ${imp.sel.length?'':'disabled'}>Save area</button><button class="btn sm" id="imp-x">Cancel</button></div></div>`;
+  draftLayer.clearLayers();imp.sel.forEach(i=>L.polygon(imp.parts[i].ring,{color:'#ffcf3a',weight:3,fillOpacity:.1}).addTo(draftLayer));
+  if(imp.sel.length)map.fitBounds(L.latLngBounds(imp.sel.flatMap(i=>imp.parts[i].ring)),{padding:[20,20]});
+  if($('imp-f'))$('imp-f').oninput=e=>{imp.filter=e.target.value;renderImport();const i=$('imp-f');i.focus();i.setSelectionRange(i.value.length,i.value.length)};
+  b.querySelectorAll('[data-pi]').forEach(c=>c.onchange=()=>{const i=+c.dataset.pi;imp.sel=c.checked?[...imp.sel,i]:imp.sel.filter(x=>x!==i);if(!imp.name&&c.checked)imp.name=imp.parts[i].label;renderImport()});
+  $('imp-n').oninput=e=>imp.name=e.target.value;
+  $('imp-r').onchange=e=>imp.replace=e.target.checked;
+  $('imp-x').onclick=()=>{imp=null;draftLayer.clearLayers();renderImport()};
+  $('imp-save').onclick=async()=>{
+    const base=imp.name.trim()||'Imported area',sub=null;
+    const rows=imp.sel.map((i,n)=>({name:imp.sel.length>1?base+' ('+(n+1)+')':base,points:imp.parts[i].ring,portal_suburb:sub}));
+    const {error}=await sb.from('areas').insert(rows);if(error)return fail(error,'Could not save area');
+    if(imp.replace){const old=S.areas.map(a=>a.id);if(old.length){const x=await sb.from('areas').update({active:false}).in('id',old);if(x.error)fail(x.error,'New area saved, but old areas were not removed')}}
+    const pts=imp.sel.flatMap(i=>imp.parts[i].ring);imp=null;draftLayer.clearLayers();await loadAll();map.fitBounds(L.latLngBounds(pts),{padding:[20,20]});toast('Area saved',1);
+  };
+}
+
+
 function startDraw(id){const a=S.areas.find(x=>x.id===id);draw={id,pts:[],name:a?a.name:''};hint('Click each corner of the area on the map, in order. Use street intersections.');drawDraft()}
 function drawDraft(){draftLayer.clearLayers();if(!draw)return;if(draw.pts.length)L.polygon(draw.pts,{color:'#ffcf3a',weight:3,fillOpacity:.1}).addTo(draftLayer);draw.pts.forEach(p=>L.circleMarker(p,{radius:5,color:'#22272b',fillColor:'#ffcf3a',fillOpacity:1}).addTo(draftLayer));drawPanel()}
 function drawPanel(){
