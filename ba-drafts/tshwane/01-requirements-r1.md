@@ -1,135 +1,136 @@
-# Requirements: Tshwane community reporting app, release 1
+# Requirements: Street Fault Log, release 1 (current state and gaps)
 
 **Status:** Draft · **Owner:** Project owner · **Last updated:** 16 Dec 2026 · **Jira epics:** TSH (to be created)
 **Confluence target:** space SD › 02 Requirements
+**App:** https://hastur791.github.io/Hastur791/municipal-reporter/ · code `municipal-reporter/` (branch `claude/bold-ritchie-7yv2my`)
 
 ## 1. Background and problem
-Residents experience service-delivery problems (water leaks, power outages, potholes, missed refuse
-collection, sewage spills, broken streetlights). Problems are reported to the City of Tshwane
-individually, residents seldom hear back, and there is no shared record of how long the City takes
-to fix things. Without data, the community cannot hold the City to its own service standards.
+Residents of Lyttelton Manor (Ward 79) report street faults to the City of Tshwane on the City's
+portal, rarely hear back, and have no shared record of how long the City takes to fix things.
+Street Fault Log gives the community one map of faults, tracks each one to a confirmed fix, and
+will measure the City against its own service standards.
 
 ## 2. Goals and success measures
 | Goal | Measure | Target |
 |---|---|---|
-| Make reporting easy | Median time to submit a report on a phone | Under 2 minutes |
-| Make sure the City is told | Reports sent to the City within 1 hour of submission | 95% |
-| Track to resolution | Reports with a final outcome (resolved / not resolved) | 80% within 60 days |
-| Measure City performance | SLA adherence published per category per month | Monthly from month 2 |
-| Adoption | Active reporters in the covered area | TBC |
+| Make reporting easy | Median time to log an issue on a phone | Under 3 minutes |
+| Make sure the City is told | Issues with a City reference within 2 days of logging | 90% |
+| Track to resolution | Issues with a final outcome (confirmed fixed / closed) | 80% within 60 days |
+| Measure City performance | SLA adherence published per category per quarter | From the next quarter after targets are loaded |
 
-## 3. Users
-| User | Needs |
+## 3. What the app does today
+| Area | Built |
 |---|---|
-| Resident (reporter) | Report a problem quickly, get a reference, see progress, confirm the fix |
-| Resident (viewer) | See what is already reported nearby; add "me too" instead of a duplicate |
-| Administrator (project owner) | Check reports, record City references and status, manage categories and SLA targets |
-| Community / ward committee | Statistics to escalate with the City and councillor |
-| City of Tshwane | Receives clear, complete notifications (does not use the app) |
+| Accounts | Sign up, sign in, password reset; admins via `admins` table |
+| Reporting | Pick a point on the map or search an address; service-area mask; category and fault sub-type; portal fields (street, number, location, suburb/ward, intersection, pole number); description; photos; optional City reference |
+| Privacy | Contact details stored in a separate private table (reporter + admins only); saved profile pre-fills them |
+| City | "Copy for municipal portal" puts the report in the portal's field order on the clipboard; several City references per issue, with notes |
+| Tracking | "Municipality closed it", "I confirm it's fixed" (reporter only), "Reopen issue" |
+| Public view | Map, issue list with filters (open / closed / confirmed / category / mine), issue details and photos |
+| Statistics | Totals (open / closed / confirmed), re-logged count, issues per quarter (municipal FY or calendar), per category |
+| Setup (admins) | Issue types with portal department, query, sub-types, colour, pole-number flag; service areas drawn or imported from GeoJSON/KML |
 
-## 4. Scope
-**In scope (R1):** mobile-first web app; report form; automatic notification to the City; status
-tracking; reporter updates by email; admin back office; public map/list and SLA statistics page.
-
-**Out of scope (R1):** native iOS/Android apps; integration with City systems (none known to be
-available); SMS/WhatsApp notifications (candidate for R2); multiple languages (R2); payments.
+## 4. Scope of release 1 (the gaps)
+**In scope:** full category list; SLA targets and SLA statistics; status history; overdue list and
+reminders; duplicate handling; moderation; POPIA notice; statistics filters and CSV export.
+**Out of scope (R1):** native apps; automatic submission to the City portal (no known API);
+SMS/WhatsApp; other languages.
 
 ## 5. Process (to-be)
 ```mermaid
 flowchart LR
-  A[Resident submits report] --> B[Reported]
-  B -->|auto, after spam/duplicate check| C[Sent to City]
-  C -->|admin records City reference| D[Logged with City]
-  D --> E[In progress]
-  D --> F[Resolved - unconfirmed]
-  E --> F
-  F -->|resident confirms| G[Resolved - confirmed]
-  F -->|resident says not fixed| D
-  D -->|past SLA target| H[Overdue - escalate]
-  H --> E
-  B -->|duplicate| I[Merged into existing report]
+  A[Resident logs issue] --> B[Open - not yet with City]
+  B -->|City reference added| C[Logged with City]
+  C -->|past SLA target| D[Overdue]
+  C --> E[Closed by City]
+  D --> E
+  E -->|reporter confirms| F[Confirmed fixed]
+  E -->|reporter: not fixed| G[Reopened]
+  F -->|fault returns| G
+  G -->|new City reference| C
 ```
-**SLA clock:** starts when the report is *Sent to City*, stops at *Resolved* (confirmed, or
-unconfirmed after 7 days with no objection: TBC). Time from Reported to Sent to City is measured
-separately as our own performance.
+**SLA clock:** starts on the date of the first City reference; stops at "Closed by City" (or at
+"Confirmed fixed" if the City never closes it). A reopened issue starts a new cycle; both cycles are
+kept and the first one is used for SLA statistics (TBC).
 
 ## 6. Functional requirements
-| ID | Requirement | Priority | Notes |
-|---|---|---|---|
-| FR-01 | Resident can submit a report: category, location (map pin or address search), description, up to 3 photos | Must | Works without an account |
-| FR-02 | Report captures GPS location from the phone with consent, editable on a map | Must | |
-| FR-03 | Reporter may leave contact details (email, optional phone) to receive updates; clearly optional and private | Must | POPIA consent wording |
-| FR-04 | Reporter receives a tracking number and a link to the report's status page | Must | |
-| FR-05 | Before submitting, the app shows open reports nearby in the same category and offers "Me too" | Should | Reduces duplicates |
-| FR-06 | On submission, the system emails the City the report details using the channel configured for the category | Must | Channels TBC |
-| FR-07 | City notification includes category, location, description, photos, date reported, our tracking number; excludes reporter contact details unless the reporter consented | Must | |
-| FR-08 | Admin can record the City reference number and change a report's status | Must | |
-| FR-09 | Status change triggers an email to the reporter (if they left contact details) | Must | |
-| FR-10 | Reporter (via private link) can confirm a fix or say it is not fixed; "not fixed" reopens the report | Must | |
-| FR-11 | Reports past their category's SLA target are flagged Overdue and listed for escalation | Must | |
-| FR-12 | Admin can send a follow-up / escalation email to the City from the report | Should | |
-| FR-13 | Admin can mark reports as duplicate (merge), spam or invalid, with a reason | Must | |
-| FR-14 | Admin can manage categories, City notification channels and SLA targets per category | Must | |
-| FR-15 | Public page shows open and recent reports on a map and in a list, at street level, without personal data | Must | |
-| FR-16 | Public statistics page: reports per category and month, median days to resolve, % resolved within SLA, open overdue count | Must | |
-| FR-17 | Statistics can be filtered by category, ward and period, and exported to CSV | Should | |
-| FR-18 | Monthly summary report generated for the community / ward committee | Could | |
+Status: ✅ built · 🟡 partly built · ⬜ not started
+
+| ID | Requirement | Priority | Status | Notes |
+|---|---|---|---|---|
+| FR-01 | Log an issue with category, sub-type, map location, portal fields, description and photos | Must | ✅ | |
+| FR-02 | Categories cover all common faults, matched exactly to the City portal's departments and query types | Must | 🟡 | 5 types today; see section 11 |
+| FR-03 | Reporter's contact details are private and pre-filled from their profile | Must | ✅ | |
+| FR-04 | Copy the report in portal format for logging with the City | Must | ✅ | |
+| FR-05 | Record one or more City reference numbers per issue | Must | ✅ | |
+| FR-06 | Prompt the reporter to add the City reference if none after 2 days | Should | ⬜ | Email or in-app banner |
+| FR-07 | Every status change is recorded with date and who made it, and kept after reopening | Must | ⬜ | Reopen currently clears the closed/confirmed dates, so history is lost |
+| FR-08 | Admin sets a service-standard target (days or hours) per category, with source | Must | ⬜ | Targets TBC |
+| FR-09 | Issues past their target are shown as Overdue, with an overdue list for follow-up | Must | ⬜ | |
+| FR-10 | Reporter is reminded to confirm or reopen after the City closes an issue | Should | ⬜ | |
+| FR-11 | Before logging, show open issues of the same category nearby and offer "Me too" | Should | ⬜ | Counts affected residents without duplicates |
+| FR-12 | Admin can mark an issue as duplicate (linked), invalid or spam, with a reason; hidden from statistics | Must | 🟡 | Admin can delete only |
+| FR-13 | Statistics: % closed within target, median days to close, per category and quarter, trend | Must | ⬜ | |
+| FR-14 | Statistics: open overdue count and oldest open issues | Must | ⬜ | |
+| FR-15 | Statistics filtered by area/ward, category and period; export to CSV | Should | ⬜ | |
+| FR-16 | Quarterly summary for the ward committee / councillor (PDF or printable page) | Could | ⬜ | |
+| FR-17 | Email the reporter when someone else changes their issue's status | Could | ⬜ | Needs own email provider |
 
 ## 7. Non-functional requirements
-| ID | Requirement | Priority |
-|---|---|---|
-| NFR-01 | Mobile-first; usable on a low-end Android phone on 3G; pages under 1 MB | Must |
-| NFR-02 | Photos compressed on the phone before upload | Must |
-| NFR-03 | Spam protection on the report form (rate limit, CAPTCHA or similar) | Must |
-| NFR-04 | WCAG 2.1 AA for public pages | Should |
-| NFR-05 | Admin area protected by login with strong passwords or magic link; audit trail of status changes | Must |
-| NFR-06 | Daily backups; data hosted with a reputable provider | Must |
-| NFR-07 | Notification emails authenticated (SPF/DKIM) so they do not land in spam | Must |
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| NFR-01 | Usable on a low-end Android phone on mobile data | Must | 🟡 test needed |
+| NFR-02 | Photos resized on the phone before upload | Must | ✅ (`shrink`) |
+| NFR-03 | Access rules enforced in the database (Row Level Security) | Must | ✅ |
+| NFR-04 | Own email provider connected so sign-up and reminder emails are not rate-limited | Must | ⬜ |
+| NFR-05 | Deleting a user account must not delete their issues from statistics (anonymise instead) | Must | ⬜ reports cascade-delete with the user today |
+| NFR-06 | WCAG 2.1 AA for public pages | Should | 🟡 |
+| NFR-07 | Database changes kept as numbered SQL files, safe to re-run | Must | ✅ |
 
 ## 8. Data and privacy (POPIA)
-- Collect the minimum: contact details are optional and used only for updates about that report.
-- Contact details are never shown publicly, never placed in Jira or Confluence, and are shared with
-  the City only with explicit consent ticked per report.
-- Photos: reporters are warned not to photograph people or car number plates; admin can blur or remove.
-- Privacy notice and consent wording on the form; a way to ask for one's data to be deleted.
-- Retention: contact details deleted X months after the report closes (TBC); anonymised report data
-  kept for statistics.
-- Responsible party and information officer named on the site (TBC).
+- Built: contact details private; publishable key only in the page.
+- Gaps: privacy notice and consent text on sign-up and on the report form; named responsible person;
+  a way to request deletion; guidance not to photograph people or number plates (photos are public);
+  retention period for contact details after an issue closes (TBC); account deletion anonymises
+  rather than deletes reports (NFR-05).
 
-## 9. Integrations and notifications
-| Integration | Direction | Method | Notes |
-|---|---|---|---|
-| City of Tshwane | Out | Email per category | Addresses TBC; confirm the City accepts emailed reports and returns a reference |
-| Reporter | Out | Email | Status changes, confirmation request |
-| Maps | In | Map tiles and address search | e.g. OpenStreetMap |
+## 9. Integrations
+| Integration | Method | Status |
+|---|---|---|
+| City of Tshwane portal | Manual: copy text, reporter logs it, adds reference | ✅ |
+| Maps and address search | OpenStreetMap / Nominatim | ✅ |
+| Email (reminders) | Supabase + own SMTP provider, or a scheduled function | ⬜ |
 
-## 10. Reporting
-SLA adherence = reports resolved within the category's target ÷ reports resolved in the period.
-Shown monthly per category and ward, with trend over time. Open reports past target shown separately
-so slow, unresolved problems are not hidden.
+## 10. Reporting definitions
+- **Days to close** = City closed date − first City reference date.
+- **SLA adherence** = issues closed within their category target ÷ issues closed, per quarter (municipal FY).
+- **Overdue** = open with a City reference and older than the category target.
+- Duplicates, invalid and spam are excluded. Open overdue issues are always shown next to adherence
+  so slow, unresolved faults are not hidden.
 
-## 11. Assumptions, constraints, dependencies
-- The City accepts reports by email and issues reference numbers (to be confirmed).
-- The City has published service standards per category (to be confirmed and sourced).
-- One administrator at launch; volunteers may be added later.
-- Proposed stack (decision pending): web app + Supabase (database, storage, auth) + transactional email service.
+## 11. Categories (to verify against the City portal)
+Today: Pothole · Streetlight out · Streetlight working · Water leak · Damaged road sign.
+Candidates to add (names and portal mapping TBC): No water / water outage · Burst pipe · Sewer
+blockage or overflow · No electricity / power outage · Traffic lights not working · Stormwater drain
+blocked · Refuse not collected · Illegal dumping · Grass cutting / overgrown verge · Cable theft or
+exposed wires · Missing manhole cover.
 
 ## 12. Risks
 | Risk | Impact | Mitigation |
 |---|---|---|
-| City ignores emailed reports | No resolution, low trust | Admin follow-up, escalation list, ward councillor involvement |
-| Resolution not confirmed | Inaccurate SLA statistics | Auto-confirm rule, admin verification, show "unconfirmed" separately |
-| Spam or abusive content | Reputational, extra work | Rate limiting, moderation before public display |
-| Personal data exposure | POPIA breach | Data minimisation, private fields, access control, review before launch |
-| Low adoption | Thin statistics | Launch with ward WhatsApp groups and posters with QR code |
+| Reporters never add the City reference | No SLA clock | Reminder (FR-06); admin can add it |
+| Reopen loses history | Wrong SLA statistics | Status history (FR-07) before building SLA stats |
+| City "closes" without fixing | Inflated adherence | Show closed vs confirmed; count reopenings |
+| Supabase built-in email limits | Sign-ups fail at launch | Connect own email provider (NFR-04) |
+| Personal data in photos | POPIA breach | Guidance, admin removal |
 
 ## 13. Open questions
-| # | Question | Owner | Needed by |
-|---|---|---|---|
-| 1 | Which City email address / channel per category, and do they return a reference number? | Project owner | Before E2 build |
-| 2 | City service-standard targets per category (with source) | Project owner / BA research | Before E5 build |
-| 3 | Ward number(s) and boundary of the launch area | Project owner | Before launch |
-| 4 | Should reports be visible publicly immediately or after admin approval? | Project owner | Before E1 build |
-| 5 | Auto-confirm resolved after 7 days without objection: yes/no? | Project owner | Before E3 build |
-| 6 | Domain name and who owns hosting accounts | Project owner | Before E6 |
-| 7 | Retention period for contact details | Project owner | Before launch |
+| # | Question | Owner |
+|---|---|---|
+| 1 | Final category list and exact portal department / query / sub-types | Project owner |
+| 2 | City service-standard targets per category, and the source document | Project owner / BA research |
+| 3 | Should SLA stats use the first cycle only, or every cycle after reopening? | Project owner |
+| 4 | Should "Streetlight working" stay a category, or become a "fixed" status? | Project owner |
+| 5 | Public immediately, or admin approval before an issue shows? | Project owner |
+| 6 | Retention period for contact details | Project owner |
+| 7 | Domain name | Project owner |

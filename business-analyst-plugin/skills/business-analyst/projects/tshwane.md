@@ -3,7 +3,7 @@
 - **Slug:** tshwane
 - **Also known as:** Tshwane Reports, SD
 - **Type:** website / web app (mobile-first), with an admin back office
-- **Status:** discovery
+- **Status:** build (working prototype live)
 
 ## Atlassian
 - **Site:** tshwanereports11.atlassian.net
@@ -18,6 +18,18 @@ Residents in the neighbourhood report service-delivery problems (water, electric
 refuse, sewage, streetlights, etc.) on the project's app. The app notifies the City of Tshwane,
 tracks each report until it is resolved, and publishes statistics on how well the City meets its
 service standards (SLA adherence) over time.
+
+## Current app (as of 16 Dec 2026)
+- **Name:** Street Fault Log · **Live:** https://hastur791.github.io/Hastur791/municipal-reporter/
+- **Code:** repo hastur791/Hastur791, folder `municipal-reporter/` (branch `claude/bold-ritchie-7yv2my`)
+- **Stack:** single `index.html` (Leaflet + OpenStreetMap, Nominatim address search), Supabase
+  (database, sign-in, photo storage), GitHub Pages hosting. Database changes are numbered SQL files
+  in `municipal-reporter/supabase/` run by hand in the Supabase SQL Editor.
+- **Launch area:** Lyttelton Manor, Centurion. Portal suburb line "LYTTELTON MANOR X01 - NA - WARD 79".
+- **How the City is told today:** the reporter copies the report ("Copy for municipal portal") and
+  logs it on the City's portal themselves, then adds the City's reference number in the app.
+- Before writing requirements or stories, read the current code so they describe changes to what
+  exists, not a new build.
 
 ## Stakeholders
 | Role | Interest | Notes |
@@ -43,8 +55,7 @@ service standards (SLA adherence) over time.
 - Public statistics show locations at street or ward level, not house numbers.
 
 ## Open decisions
-- City of Tshwane notification channel(s) per category (email address, WhatsApp, e-Tshwane)
+- Full category list matching the City portal's departments and query types
 - City service-standard targets per category
-- Hosting and tech stack (proposed: web front end + Supabase database)
-- Ward number(s) and area covered at launch
+- Keep manual portal logging, or add an automatic channel (email) as well
 - Domain name for the app

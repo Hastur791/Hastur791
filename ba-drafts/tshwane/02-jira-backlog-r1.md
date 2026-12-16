@@ -1,64 +1,60 @@
-# Jira backlog draft: TSH, release 1
+# Jira backlog draft: TSH, release 1 (remaining work)
 
 Project: **TSH** (Scrum) on tshwanereports11.atlassian.net · Labels: `r1` + area + MoSCoW
-Traces to: SD › Requirements: Tshwane community reporting app, release 1
+Traces to: SD › Requirements: Street Fault Log, release 1. Built features are not ticketed.
 
 ## Epics
 | Key | Epic | Requirements |
 |---|---|---|
-| E1 | Resident reporting | FR-01–05, NFR-01–03 |
-| E2 | City notification | FR-06, FR-07, FR-12, NFR-07 |
-| E3 | Tracking and resident updates | FR-08–11 |
-| E4 | Admin back office | FR-08, FR-13, FR-14, NFR-05 |
-| E5 | Public map and SLA statistics | FR-15–18 |
-| E6 | Platform, privacy and launch | NFR-04–06, section 8 |
+| E1 | Categories and portal mapping | FR-02 |
+| E2 | Status history and data integrity | FR-07, FR-12, NFR-05 |
+| E3 | Service standards and overdue tracking | FR-08, FR-09, FR-06, FR-10 |
+| E4 | Duplicates and moderation | FR-11, FR-12 |
+| E5 | SLA statistics | FR-13–16 |
+| E6 | Privacy, email and launch readiness | Section 8, NFR-01, NFR-04, NFR-06 |
 
-## Stories and tasks
+## Stories and tasks (suggested order)
 | # | Type | Epic | Summary | Priority | Pts | Traces |
 |---|---|---|---|---|---|---|
-| 1 | Task | E6 | Set up project, hosting, database and environments | Must | 3 | NFR-06 |
-| 2 | Task | E6 | Design data model: reports, categories, statuses, history | Must | 3 | FR-01, FR-08 |
-| 3 | Story | E1 | Submit a report with category, location and description | Must | 5 | FR-01 |
-| 4 | Story | E1 | Pin location from phone GPS and adjust it on a map | Must | 3 | FR-02 |
-| 5 | Story | E1 | Attach up to 3 photos, compressed on the phone | Must | 3 | FR-01, NFR-02 |
-| 6 | Story | E1 | Optionally leave contact details with POPIA consent | Must | 2 | FR-03 |
-| 7 | Story | E1 | Receive a tracking number and status link after submitting | Must | 2 | FR-04 |
-| 8 | Story | E1 | See nearby open reports and add "Me too" | Should | 5 | FR-05 |
-| 9 | Task | E1 | Add spam protection and rate limiting to the report form | Must | 2 | NFR-03 |
-| 10 | Story | E2 | Email the City automatically when a report is submitted | Must | 5 | FR-06, FR-07 |
-| 11 | Task | E2 | Configure authenticated email sending (SPF/DKIM) | Must | 2 | NFR-07 |
-| 12 | Story | E2 | Send a follow-up / escalation email to the City from a report | Should | 3 | FR-12 |
-| 13 | Story | E3 | Email the reporter when their report's status changes | Must | 3 | FR-09 |
-| 14 | Story | E3 | Confirm a fix or reopen via the private report link | Must | 3 | FR-10 |
-| 15 | Story | E3 | Flag reports that pass their SLA target as Overdue | Must | 3 | FR-11 |
-| 16 | Story | E4 | Log in to the admin area securely | Must | 2 | NFR-05 |
-| 17 | Story | E4 | Record the City reference and update a report's status | Must | 3 | FR-08 |
-| 18 | Story | E4 | Mark a report as duplicate, spam or invalid with a reason | Must | 3 | FR-13 |
-| 19 | Story | E4 | Manage categories, City channels and SLA targets | Must | 3 | FR-14 |
-| 20 | Story | E5 | View open and recent reports on a public map and list | Must | 5 | FR-15 |
-| 21 | Story | E5 | View SLA statistics by category and month | Must | 5 | FR-16 |
-| 22 | Story | E5 | Filter statistics and export to CSV | Should | 3 | FR-17 |
-| 23 | Story | E5 | Generate a monthly summary for the ward committee | Could | 3 | FR-18 |
-| 24 | Task | E6 | Publish privacy notice, consent wording and data-deletion request | Must | 2 | Section 8 |
-| 25 | Task | E6 | Accessibility and low-end phone test before launch | Should | 2 | NFR-01, NFR-04 |
+| 1 | Task | E1 | Confirm category list and portal department/query/sub-types | Must | 2 | FR-02 |
+| 2 | Story | E1 | Load the full category list with portal mapping | Must | 2 | FR-02 |
+| 3 | Story | E2 | Record every status change in a history table | Must | 5 | FR-07 |
+| 4 | Story | E2 | Reopen keeps previous closed/confirmed dates in history | Must | 3 | FR-07 |
+| 5 | Task | E2 | Keep issues when an account is deleted (anonymise reporter) | Must | 2 | NFR-05 |
+| 6 | Task | E3 | Research City service standards per category, with source | Must | 3 | FR-08 |
+| 7 | Story | E3 | Set a service-standard target per category in Setup | Must | 3 | FR-08 |
+| 8 | Story | E3 | Show Overdue status and an overdue list | Must | 3 | FR-09 |
+| 9 | Story | E3 | Remind the reporter to add the City reference | Should | 3 | FR-06 |
+| 10 | Story | E3 | Remind the reporter to confirm or reopen after the City closes it | Should | 3 | FR-10 |
+| 11 | Story | E4 | Mark an issue as duplicate, invalid or spam with a reason | Must | 3 | FR-12 |
+| 12 | Story | E4 | See nearby open issues and add "Me too" before logging | Should | 5 | FR-11 |
+| 13 | Story | E5 | Show % closed within target and median days to close per category and quarter | Must | 5 | FR-13 |
+| 14 | Story | E5 | Show open overdue count and oldest open issues | Must | 2 | FR-14 |
+| 15 | Story | E5 | Filter statistics by area, category and period | Should | 3 | FR-15 |
+| 16 | Story | E5 | Export issues and statistics to CSV | Should | 2 | FR-15 |
+| 17 | Story | E5 | Printable quarterly summary for the ward committee | Could | 3 | FR-16 |
+| 18 | Task | E6 | Connect own email provider for sign-up and reminder emails | Must | 2 | NFR-04 |
+| 19 | Story | E6 | Show privacy notice and consent on sign-up and report form | Must | 2 | Section 8 |
+| 20 | Story | E6 | Request deletion of my account and contact details | Must | 3 | Section 8 |
+| 21 | Task | E6 | Test on a low-end Android phone and fix accessibility issues | Should | 2 | NFR-01, NFR-06 |
 
-**Totals:** Must 62 pts · Should 13 pts · Could 3 pts
+**Totals:** Must 44 pts · Should 18 pts · Could 3 pts
 
-## Example story in full (#10)
-**Summary:** Email the City automatically when a report is submitted
+Do #3–4 before #13: SLA statistics are only correct once reopen no longer erases dates.
 
-**As a** resident, **I want** the City to be told about my report automatically **so that** I do not
-have to log it separately and the clock on the City's service standard starts.
+## Example story in full (#3)
+**Summary:** Record every status change in a history table
+
+**As an** administrator, **I want** every status change kept with its date and who made it
+**so that** SLA statistics stay correct when an issue is reopened.
 
 **Acceptance criteria**
-1. Given a new report that passed the spam check, when it is saved, then an email is sent within
-   5 minutes to the address configured for its category, and the status becomes "Sent to City".
-2. Given the email is sent, then it contains category, location (address and map link), description,
-   photos, date reported and our tracking number.
-3. Given the reporter did not consent to sharing contact details, then the email contains no
-   reporter name, email or phone number.
-4. Given sending fails, when retried 3 times without success, then the report is flagged for the admin.
-5. Given a category has no configured address, then the report stays "Reported" and the admin is alerted.
+1. Given an issue, when anyone adds a City reference, marks it closed by the City, confirms it fixed
+   or reopens it, then a history row is saved with the event, date, and user.
+2. Given an issue is reopened, then its earlier closed and confirmed dates remain in the history.
+3. Given any visitor opens an issue, then they see the history as a timeline, without names.
+4. Given a reporter or visitor, then they cannot edit or delete history rows (admins only can).
+5. Given existing issues, when the migration runs, then a history row is created from their current dates.
+6. The change ships as `supabase/004_status_history.sql`, safe to re-run.
 
-**Traces to:** FR-06, FR-07 · **Priority:** Must · **Points:** 5
-**Blocked by:** open question 1 (City addresses)
+**Traces to:** FR-07 · **Priority:** Must · **Points:** 5
