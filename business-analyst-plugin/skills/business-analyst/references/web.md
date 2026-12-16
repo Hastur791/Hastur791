@@ -1,0 +1,11 @@
+# Website checklist
+- Sitemap and page list; who supplies copy and images; content migration from any old site
+- Mobile-first responsive layout; key journeys tested on a low-end Android phone
+- Forms: fields, validation, spam protection, where submissions go, confirmation messages
+- SEO basics: titles, descriptions, URLs, redirects from old URLs, sitemap.xml
+- Analytics and consent banner (POPIA); privacy policy and terms
+- Accessibility: WCAG 2.1 AA (contrast, keyboard, alt text, form labels)
+- Performance on slow mobile data; image sizes
+- Hosting, domain, DNS, SSL, email sending (SPF/DKIM); who owns the accounts
+- Backups, updates and who maintains the site after launch
+- Admin: who edits what, roles and permissions
