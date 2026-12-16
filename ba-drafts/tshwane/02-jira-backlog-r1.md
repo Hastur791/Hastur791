@@ -1,6 +1,8 @@
 # Jira backlog draft: TSH, release 1 (remaining work)
 
-Project: **TSH** (Scrum) on tshwanereports11.atlassian.net · Labels: `r1` + area + MoSCoW
+**Created in Jira on 16 Dec 2026:** project **KAN** (Kanban) on tshwanereports11.atlassian.net. Epics E1–E6 = KAN-1 to KAN-6; rows #1–21 below = KAN-7 to KAN-27 in order.
+
+Originally drafted for project TSH · Labels: `r1` + area + MoSCoW
 Traces to: SD › Requirements: Street Fault Log, release 1. Built features are not ticketed.
 
 ## Epics

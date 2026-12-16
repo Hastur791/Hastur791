@@ -1,4 +1,4 @@
-# Jira conventions (Agile / Scrum)
+# Jira conventions (Agile: Scrum or Kanban)
 
 Jira tracks **development work** only. Check the project file for what Jira is and is not used for.
 
@@ -33,7 +33,9 @@ Confluence updated if behaviour changed; deployed to production (or explicitly t
 ## Fields
 - Summary: verb first, under 80 characters ("Submit a report with photo and location").
 - Labels: release (r1), area (frontend, backend, admin, notifications, stats), MoSCoW (must/should/could).
-- Story points: Fibonacci 1, 2, 3, 5, 8. Anything above 8 must be split.
+- Story points: Fibonacci 1, 2, 3, 5, 8. Anything above 8 must be split. If the project has no
+  story-points field (team-managed Kanban), write "Estimate: N points" in the description.
+- Priority: Must = High, Should = Medium, Could = Low.
 
 ## Before creating
 Show the whole backlog as a table (type, summary, epic, priority, points, requirement IDs).

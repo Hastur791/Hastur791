@@ -1,14 +1,15 @@
 # Project: Tshwane Service Delivery
 
 - **Slug:** tshwane
-- **Also known as:** Tshwane Reports, SD
+- **Also known as:** Street Fault Log, Tshwane Reports
 - **Type:** website / web app (mobile-first), with an admin back office
 - **Status:** build (working prototype live)
 
 ## Atlassian
 - **Site:** tshwanereports11.atlassian.net
-- **Confluence space:** SD (exists)
-- **Jira project:** TSH (to be created; Scrum board)
+- **Confluence space:** SD ("Software Development", Atlassian starter space; dedicated space not decided yet)
+- **Jira project:** KAN ("My Kanban Project", Kanban board, team-managed). Epics KAN-1 to KAN-6, release 1 backlog KAN-7 to KAN-27.
+- **Jira fields:** no story-points field; put the estimate in the description ("Estimate: N points"). Priority: Must = High, Should = Medium, Could = Low. Labels: r1, must/should/could, area.
 - **Jira use:** ONLY for planning and tracking the development of the Tshwane app/website.
   Residents never log service-delivery issues in Jira; they report them in the app itself.
   Do not create Jira issues for individual potholes, leaks or outages.
