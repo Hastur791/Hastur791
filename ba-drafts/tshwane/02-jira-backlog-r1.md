@@ -38,7 +38,7 @@ Traces to: SD › Requirements: Street Fault Log, release 1. Built features are 
 | 20 | Story | E6 | Request deletion of my account and contact details | Must | 3 | Section 8 |
 | 21 | Task | E6 | Test on a low-end Android phone and fix accessibility issues | Should | 2 | NFR-01, NFR-06 |
 
-**Totals:** Must 44 pts · Should 18 pts · Could 3 pts
+**Totals:** Must 40 pts · Should 18 pts · Could 3 pts
 
 Do #3–4 before #13: SLA statistics are only correct once reopen no longer erases dates.
 
