@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Street Fault Log</title>
-<meta name="claude:search" content="An app for logging municipal street faults such as potholes and broken streetlights on a shared map. Signed-in residents search for an address or click a spot inside the service area, fill in the same details as the municipal portal, choose a colour-coded issue type and get a reference number; they track municipal reference numbers, closures and their own confirmation of fixes, and everyone can view statistics per quarter and per category. Similar to a 311 or fix-my-street style reporting tool.">
+<meta name="claude:search" content="An app for logging municipal street faults such as potholes and broken streetlights on a shared map. Signed-in residents search for an address or pick their ward (from official City of Tshwane ward boundaries; only wards open for reports can be chosen) and click a spot inside it, fill in the same details as the municipal portal, choose a colour-coded issue type and get a reference number; they track municipal reference numbers, closures and their own confirmation of fixes, and everyone can view statistics per quarter and per category. Similar to a 311 or fix-my-street style reporting tool.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
@@ -141,13 +141,29 @@ function toast(msg,ok){const t=$('toast');t.textContent=msg;t.className='toast'+
 const fail=(e,what)=>{console.error(e);toast((what?what+': ':'')+(e?.message||'something went wrong'))};
 
 let S={cats:[],areas:[],reports:[]},user=null,admin=false,loaded=false,cur='report';
+// Official ward boundaries for the whole city, shipped with the app (see tools/update_wards.py).
+// A ward is open for reports when an active area in the database carries its ward code.
+let WARDS=[],selWard=null;try{selWard=localStorage.getItem('sfl.ward')}catch(e){}
+const wardInfo=code=>WARDS.find(w=>w.code===code);
+const wardName=code=>wardInfo(code)?.name||(code?'Ward '+Number(String(code).slice(-3)):'');
+const wardsReady=()=>S.areas.some(a=>'ward_code' in a);
+const openAreas=()=>wardsReady()?S.areas.filter(a=>a.ward_code):S.areas;
+const openCodes=()=>[...new Set(S.areas.filter(a=>a.ward_code).map(a=>a.ward_code))].sort((a,b)=>a.localeCompare(b));
+const selAreas=()=>{const a=openAreas().filter(x=>x.ward_code===selWard);return a.length?a:openAreas()};
+function ensureWard(){const o=openCodes();if(!o.includes(selWard))selWard=o[0]||null}
+async function loadWards(){
+  try{const r=await fetch('wards/tshwane.geojson');if(!r.ok)throw new Error('HTTP '+r.status);const g=await r.json();
+    WARDS=g.features.map(f=>({...f.properties,ring:f.geometry.coordinates[0].map(([x,y])=>[y,x])})).sort((a,b)=>a.ward-b.ward)}
+  catch(e){console.warn('Ward boundaries not loaded',e)}
+}
 const catOf=id=>S.cats.find(c=>c.id===id)||{name:'Unknown',color:'#888888'};
 const status=r=>r.user_confirmed_on?['done','Fixed, confirmed by reporter']:r.muni_closed_on?['muni','Closed by municipality']:['open','Open'];
 const mine=r=>user&&r.user_id===user.id;
 const canEdit=r=>mine(r)||admin;
 
 async function loadAll(){
-  const [c,a,r]=await Promise.all([
+  const [,c,a,r]=await Promise.all([
+    WARDS.length?null:loadWards(),
     sb.from('categories').select('*').order('sort'),
     sb.from('areas').select('*').eq('active',true).order('created_at'),
     sb.from('reports').select('*, muni_refs(*)').order('created_at')
@@ -156,23 +172,38 @@ async function loadAll(){
   if(err){fail(err,'Could not load data');return}
   S.cats=c.data;S.areas=a.data.map(x=>({...x,pts:x.points}));
   S.reports=r.data.map(x=>({...x,muniRefs:(x.muni_refs||[]).sort((p,q)=>p.id-q.id)}));
-  const first=!loaded;loaded=true;
-  drawMask();drawDots();drawLegend();rerender();
-  if(first&&S.areas[0])map.fitBounds(L.latLngBounds(S.areas[0].pts),{padding:[30,30]});
+  const first=!loaded;loaded=true;ensureWard();
+  drawMask();drawWards();drawDots();drawLegend();rerender();
+  if(first)fitWard();
 }
 
 // ---------- map ----------
 const map=L.map('map').setView([-25.836,28.205],15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
-const maskLayer=L.layerGroup().addTo(map),dotLayer=L.layerGroup().addTo(map),draftLayer=L.layerGroup().addTo(map);
+const maskLayer=L.layerGroup().addTo(map),wardLayer=L.layerGroup().addTo(map),dotLayer=L.layerGroup().addTo(map),draftLayer=L.layerGroup().addTo(map);
 function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [yi,xi]=poly[i],[yj,xj]=poly[j];if(((yi>p[0])!==(yj>p[0]))&&(p[1]<(xj-xi)*(p[0]-yi)/(yj-yi)+xi))c=!c}return c}
-const areaAt=ll=>S.areas.find(a=>inPoly([ll.lat,ll.lng],a.pts));
+const areaAt=ll=>openAreas().find(a=>inPoly([ll.lat,ll.lng],a.pts));
+const officialWardAt=ll=>WARDS.find(w=>inPoly([ll.lat,ll.lng],w.ring));
+function fitWard(){const a=selAreas();if(a.length)map.fitBounds(L.latLngBounds(a.flatMap(x=>x.pts)),{padding:[30,30]})}
+// Every other ward in the city, as a thin outline you can hover to see its name.
+function drawWards(){
+  wardLayer.clearLayers();const open=openCodes();
+  WARDS.forEach(w=>{const isOpen=open.includes(w.code),sel=w.code===selWard;
+    L.polygon(w.ring,{color:sel?'#ffcf3a':isOpen?'#22272b':'#5c656c',weight:sel?4:isOpen?2:1,opacity:sel?1:.7,fill:false,dashArray:isOpen?null:'2 4'})
+      .bindTooltip(esc(w.name)+(isOpen?'':' · not open for reports yet'),{sticky:true}).addTo(wardLayer)});
+}
+function selectWard(code){
+  if(!openCodes().includes(code))return;
+  selWard=code;try{localStorage.setItem('sfl.ward',code)}catch(e){}
+  if(pick&&pick.ward!==code){pick=null;draftLayer.clearLayers()}
+  results=null;drawWards();fitWard();rerender();
+}
 function drawMask(){
   maskLayer.clearLayers();
   const world=[[-89,-179],[-89,179],[89,179],[89,-179]];
   L.polygon([world,...S.areas.map(a=>a.pts)],{stroke:false,fillColor:'#3a3f44',fillOpacity:.55,interactive:false}).addTo(maskLayer);
   S.areas.forEach(a=>L.polygon(a.pts,{color:'#22272b',weight:3,dashArray:'8 6',fill:false,interactive:false}).addTo(maskLayer));
-  $('areaName').textContent=S.areas.map(a=>a.name).join(' · ')||'No service area yet';
+  $('areaName').textContent=(wardsReady()?openCodes().map(wardName):S.areas.map(a=>a.name)).join(' · ')||'No ward open for reports yet';
 }
 function drawDots(){
   dotLayer.clearLayers();
@@ -189,20 +220,20 @@ legend.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.id='legend';return 
 legend.addTo(map);
 function drawLegend(){$('legend').innerHTML=S.cats.filter(c=>c.active).map(c=>`<div><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</div>`).join('')+'<div class="mute">Hollow dot = closed</div>'}
 
-let pick=null,draw=null,results=null,lastQ='',profile=null;
+let pick=null,results=null,lastQ='',profile=null;
 function hint(t){const h=$('hint');h.hidden=!t;h.textContent=t||''}
 function flash(t){hint(t);setTimeout(()=>hint(''),3500)}
 function setPick(lat,lng,a,pre){
   const old=pick||{};
-  pick={lat,lng,area:a.name,cat:old.cat||null,sub:old.sub||'',suburb:a.portal_suburb||'',street_name:'',street_number:'',location_desc:old.location_desc||'',intersection:old.intersection||'',pole_number:old.pole_number||'',desc:old.desc||'',address:'',files:old.files||[],contact:old.contact||null,...(pre||{})};
+  pick={lat,lng,area:a.ward_code?wardName(a.ward_code):a.name,ward:a.ward_code||null,cat:old.cat||null,sub:old.sub||'',suburb:a.portal_suburb||'',street_name:'',street_number:'',location_desc:old.location_desc||'',intersection:old.intersection||'',pole_number:old.pole_number||'',desc:old.desc||'',address:'',files:old.files||[],contact:old.contact||null,...(pre||{})};
   draftLayer.clearLayers();L.circleMarker([lat,lng],{radius:11,color:'#22272b',weight:3,dashArray:'3 3',fillOpacity:0}).addTo(draftLayer);
   lastRef=null;detailId=null;tab('report');lookup(pick);
 }
 map.on('click',e=>{
-  if(draw){draw.pts.push([+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]);drawDraft();return}
   if(!loaded)return;
   const a=areaAt(e.latlng);
-  if(!a){flash('That spot is outside the service area. Click inside the outlined area.');return}
+  if(!a){const w=officialWardAt(e.latlng);flash(w?`That spot is in ${w.name}, which isn't open for reports yet.`:'That spot is outside the wards open for reports.');return}
+  if(a.ward_code&&a.ward_code!==selWard){selWard=a.ward_code;try{localStorage.setItem('sfl.ward',selWard)}catch(e){}drawWards()}
   setPick(e.latlng.lat,e.latlng.lng,a,pick?{street_number:''}:null);
 });
 const fromAddr=a=>({street_name:a.road||'',street_number:a.house_number||'',address:[[a.house_number,a.road].filter(Boolean).join(' '),a.suburb||a.neighbourhood].filter(Boolean).join(', ')});
@@ -219,7 +250,7 @@ async function lookup(p){
 }
 async function search(q){
   lastQ=q;if(!q.trim())return;
-  const b=L.latLngBounds(S.areas.flatMap(a=>a.pts)).pad(.3);
+  const b=L.latLngBounds(selAreas().flatMap(a=>a.pts)).pad(.3);
   results='loading';renderReport();
   try{
     const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=za&bounded=1&viewbox=${b.getWest()},${b.getNorth()},${b.getEast()},${b.getSouth()}&q=${encodeURIComponent(q)}`,{headers:{'Accept-Language':'en'}});
@@ -230,7 +261,7 @@ async function search(q){
 function goResult(i){
   const x=results[i],lat=+x.lat,lng=+x.lon,a=areaAt({lat,lng});
   map.setView([lat,lng],18);results=null;
-  if(!a){flash('That address is outside the service area.');renderReport();return}
+  if(!a){const w=officialWardAt({lat,lng});flash(w?`That address is in ${w.name}, which isn't open for reports yet.`:'That address is outside the wards open for reports.');renderReport();return}
   const f=fromAddr(x.address||{}),typed=(lastQ.match(/^\s*(\d+[A-Za-z]?)\b/)||[])[1];
   if(typed&&!f.street_number)f.street_number=typed;
   setPick(lat,lng,a,f);
@@ -265,13 +296,13 @@ const photoUrl=p=>sb.storage.from('report-photos').getPublicUrl(p).data.publicUr
 function renderReport(){
   const el=$('p-report');
   if(!loaded){el.innerHTML='<p class="mute">Loading…</p>';return}
-  let h='';
+  let h=wardPicker();
   if(lastRef){const r=S.reports.find(x=>x.ref===lastRef);if(r)h+=`<div class="ticket"><div>Issue logged. Your reference number:</div><div class="ref">${esc(r.ref)}</div><div>${esc(catOf(r.category_id).name)} · ${fmt(r.created_at)}</div><button class="btn sm dark" id="tk-open" style="margin-top:8px">Open it to copy for the municipal portal</button></div>`}
   h+=`<form id="srch"><label for="q">Find an address</label><div class="row"><input id="q" placeholder="e.g. 11 Smuts Street" value="${esc(lastQ)}" style="flex:1 1 180px" autocomplete="off"><button class="btn dark">Find</button></div></form>`;
   if(results==='loading')h+='<p class="mute" style="margin-top:8px">Searching…</p>';
   else if(results)h+=results.length?`<div class="res">${results.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.display_name.split(',').slice(0,3).join(','))}</button>`).join('')}</div>`:'<p class="mute" style="margin-top:8px">No match inside the service area. Try just the street name, or click the spot on the map.</p>';
   if(!pick){
-    h+=`<h2 style="margin-top:18px">Report an issue</h2><p>Find an address above, or click a spot on the map inside the outlined area. Then choose what's wrong there.</p><p class="mute">Areas outside the outline are greyed out. ${user?'':'You can look around without an account; you need to sign in to log an issue.'}</p>`;
+    h+=`<h2 style="margin-top:18px">Report an issue</h2><p>Find an address above, or click a spot on the map inside your ward. Then choose what's wrong there.</p><p class="mute">Wards that aren't open for reports yet are greyed out; hover over one to see its name. ${user?'':'You can look around without an account; you need to sign in to log an issue.'}</p>`;
     el.innerHTML=h;bindSearch(el);if($('tk-open'))$('tk-open').onclick=()=>{const r=S.reports.find(x=>x.ref===lastRef);if(r)openDetail(r.id)};return;
   }
   if(user&&!pick.contact)pick.contact={first_name:profile?.first_name||'',surname:profile?.surname||'',phone:profile?.phone||'',email:user.email||''};
@@ -302,7 +333,17 @@ function renderReport(){
   if($('f-login'))$('f-login').onclick=()=>tab('account');
   if($('f-save'))$('f-save').onclick=saveReport;
 }
+function wardPicker(){
+  const open=openCodes();
+  if(!WARDS.length||!wardsReady())return '';
+  const w=wardInfo(selWard);
+  return `<label for="ward" style="margin-top:0">Ward</label><select id="ward">${open.length?'':'<option value="">No ward is open yet</option>'}
+  <optgroup label="Open for reports">${open.map(c=>`<option value="${esc(c)}" ${c===selWard?'selected':''}>${esc(wardName(c))}</option>`).join('')}</optgroup>
+  <optgroup label="Not open for reports yet">${WARDS.filter(x=>!open.includes(x.code)).map(x=>`<option value="${esc(x.code)}" disabled>${esc(x.name)}</option>`).join('')}</optgroup></select>
+  ${w?.suburbs?.length?`<p class="mute" style="margin-top:6px">${esc(w.suburbs.join(', '))}</p>`:''}`;
+}
 function bindSearch(el){
+  if($('ward'))$('ward').onchange=e=>selectWard(e.target.value);
   $('srch').onsubmit=e=>{e.preventDefault();search($('q').value)};
   el.querySelectorAll('.res button').forEach(b=>b.onclick=()=>goResult(+b.dataset.i));
 }
@@ -349,7 +390,7 @@ function openDetail(id){
   if(cur!=='list'||detailId!==id){cur='list';document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p==='list'));document.querySelectorAll('.pane').forEach(s=>s.classList.toggle('on',s.id==='p-list'));if(detailId!==id)map.panTo([r.lat,r.lng])}
   detailId=id;
   const c=catOf(r.category_id),s=status(r),el=$('p-list'),ed=canEdit(r);
-  const facts=[['Portal type',[c.department,c.portal_query,r.sub_type].filter(Boolean).join(' › ')],['Street',[r.street_number,r.street_name].filter(Boolean).join(' ')],['Location',r.location_desc],['Suburb / ward',r.suburb],['Nearest intersection',r.intersection],['Pole number',r.pole_number]].filter(x=>x[1]);
+  const facts=[['Ward',r.ward_code?wardName(r.ward_code):''],['Portal type',[c.department,c.portal_query,r.sub_type].filter(Boolean).join(' › ')],['Street',[r.street_number,r.street_name].filter(Boolean).join(' ')],['Location',r.location_desc],['Suburb / ward',r.suburb],['Nearest intersection',r.intersection],['Pole number',r.pole_number]].filter(x=>x[1]);
   el.innerHTML=`<button class="btn sm" id="d-back">← All issues</button>
   <h2 style="margin-top:12px"><span class="ref">${esc(r.ref)}</span></h2>
   <div class="row"><span class="dot" style="background:${esc(c.color)}"></span><b>${esc(c.name)}</b><span class="tag ${s[0]}">${s[1]}</span></div>
@@ -418,102 +459,26 @@ function renderSetup(){
   <p class="mute">Untick "Shown" to stop offering a type. Existing reports keep it.</p>
   <h3>Add an issue type</h3>
   <div class="row"><input type="color" id="n-col" value="#ff8c00" aria-label="Colour"><input id="n-name" placeholder="e.g. Illegal dumping" style="flex:1" aria-label="New issue type name"><button class="btn dark" id="n-add">Add</button></div>
-  <h2 style="margin-top:24px">Service areas</h2>
-  ${S.areas.map(a=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(a.name)}</b><span class="row"><button class="btn sm" data-ar="${esc(a.id)}">Redraw</button>${S.areas.length>1?`<button class="btn sm" data-ad="${esc(a.id)}">Remove</button>`:''}</span></div><span class="mute">${a.pts.length} corner points</span>
+  <h2 style="margin-top:24px">Wards open for reports</h2>
+  ${!wardsReady()?`<p class="tag open" style="white-space:normal">Run <b>supabase/004_wards.sql</b> in Supabase to switch to official ward boundaries.</p>`:''}
+  ${S.areas.filter(a=>a.ward_code).map(a=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(wardName(a.ward_code))}</b><button class="btn sm" data-ad="${esc(a.id)}">Close for reports</button></div><span class="mute">Official boundary · ${a.pts.length} points</span>
   <label>Suburb / ward on the portal</label><input value="${esc(a.portal_suburb)}" data-as="${esc(a.id)}" placeholder="e.g. LYTTELTON MANOR X01 - NA - WARD 79"></div>`).join('')}
-  <div id="drawBox"></div>
-  <div class="row"><button class="btn" id="a-new">Draw a new area</button><label class="btn" for="a-file" style="margin:0">Import area from file</label><input id="a-file" type="file" accept=".geojson,.json,.kml,application/geo+json,application/vnd.google-earth.kml+xml" hidden></div>
-  <p class="mute" style="margin-top:6px">Import takes a GeoJSON or KML file, e.g. the official ward boundary from the Municipal Demarcation Board.</p>
-  <div id="impBox"></div>`;
+  ${S.areas.filter(a=>wardsReady()&&!a.ward_code).map(a=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(a.name)}</b><button class="btn sm" data-ad="${esc(a.id)}">Remove</button></div><span class="mute">Hand-drawn area, not an official ward. Reports can't be logged here; remove it.</span></div>`).join('')}
+  ${wardsReady()&&WARDS.length?`<label for="w-add">Open another ward</label><div class="row"><select id="w-add" style="flex:1 1 160px"><option value="">Choose a ward…</option>${WARDS.filter(w=>!openCodes().includes(w.code)).map(w=>`<option value="${esc(w.code)}">${esc(w.name)}${w.suburbs?.length?' – '+esc(w.suburbs.slice(0,3).join(', ')):''}</option>`).join('')}</select><button class="btn dark" id="w-open">Open</button></div>
+  <p class="mute" style="margin-top:6px">Ward boundaries are the official ones from the Municipal Demarcation Board / Electoral Commission. Residents can only pick open wards.</p>`:''}`;
   const cu=async(id,patch)=>{const {error}=await sb.from('categories').update(patch).eq('id',id);if(error)fail(error,'Could not save');else toast('Saved',1);await loadAll()};
   el.querySelectorAll('[data-f]').forEach(i=>i.onchange=()=>{const f=i.dataset.f,v=i.type==='checkbox'?i.checked:i.value.trim();
     if(f==='name'&&!v)return;cu(i.dataset.id,{[f]:f==='subtypes'?v.split(',').map(s=>s.trim()).filter(Boolean):(v===''?null:v)})});
   el.querySelectorAll('[data-as]').forEach(i=>i.onchange=async()=>{const {error}=await sb.from('areas').update({portal_suburb:i.value.trim()||null}).eq('id',i.dataset.as);if(error)fail(error,'Could not save');else toast('Saved',1);await loadAll()});
   $('n-add').onclick=async()=>{const n=$('n-name').value.trim();if(!n)return;const {error}=await sb.from('categories').insert({name:n,color:$('n-col').value,sort:Math.max(0,...S.cats.map(c=>c.sort))+1});if(error)fail(error,'Could not add');await loadAll()};
-  el.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>startDraw(b.dataset.ar));
   el.querySelectorAll('[data-ad]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('areas').update({active:false}).eq('id',b.dataset.ad);if(error)fail(error,'Could not remove');await loadAll()});
-  $('a-new').onclick=()=>startDraw(null);
-  $('a-file').onchange=e=>{const fl=e.target.files[0];if(fl)importFile(fl);e.target.value=''};
-  if(draw)drawPanel();
-  if(imp)renderImport();
-}
-// ---------- import area boundary from a GeoJSON or KML file ----------
-let imp=null;
-const propName=p=>{const k=Object.keys(p||{});for(const want of ['wardlabel','ward_label','name','label','wardno','ward_no','ward','wardid','ward_id']){const x=k.find(y=>y.toLowerCase()===want);if(x&&p[x]!=null&&p[x]!=='')return (/^\d+$/.test(String(p[x]))&&/^ward/i.test(x)&&String(p[x]).length<5?'Ward ':'')+p[x]}return k.slice(0,3).map(x=>p[x]).join(' · ')||'Area'};
-const isWard79=p=>Object.entries(p.props).some(([k,v])=>{v=String(v??'');return /ward/i.test(k)&&(/^0*79$/.test(v)||/\bward\s*0*79\b/i.test(v)||(/^\d{8}$/.test(v)&&v.startsWith('799')&&v.endsWith('079')))})||/\bward\s*0*79\b/i.test(p.label);
-function geoParts(g){
-  const out=[],feats=g.type==='FeatureCollection'?g.features:g.type==='Feature'?[g]:[{geometry:g,properties:{}}];
-  feats.forEach(f=>{const gm=f.geometry;if(!gm)return;const polys=gm.type==='Polygon'?[gm.coordinates]:gm.type==='MultiPolygon'?gm.coordinates:[];
-    polys.forEach((p,i)=>out.push({label:propName(f.properties)+(polys.length>1?' (part '+(i+1)+')':''),props:f.properties||{},ring:p[0].map(c=>[+(+c[1]).toFixed(6),+(+c[0]).toFixed(6)])}))});
-  return out;
-}
-function kmlParts(txt){
-  const d=new DOMParser().parseFromString(txt,'application/xml'),out=[];
-  d.querySelectorAll('Placemark').forEach(pm=>{
-    const nm=pm.querySelector('name')?.textContent||[...pm.querySelectorAll('SimpleData,Data')].slice(0,3).map(x=>x.textContent).join(' · ');
-    const props={};pm.querySelectorAll('SimpleData').forEach(x=>props[x.getAttribute('name')]=x.textContent);
-    const polys=pm.querySelectorAll('Polygon');
-    polys.forEach((pg,i)=>{const c=pg.querySelector('outerBoundaryIs coordinates')||pg.querySelector('coordinates');if(!c)return;
-      const ring=c.textContent.trim().split(/\s+/).map(s=>s.split(',')).filter(a=>a.length>=2).map(a=>[+(+a[1]).toFixed(6),+(+a[0]).toFixed(6)]);
-      out.push({label:(props.WardLabel||props.WardID||nm||'Area')+(polys.length>1?' (part '+(i+1)+')':''),props,ring})});
-  });
-  return out;
-}
-async function importFile(file){
-  try{
-    const txt=await file.text();let parts;
-    if(/\.kml$/i.test(file.name)||txt.trimStart().startsWith('<'))parts=kmlParts(txt);else parts=geoParts(JSON.parse(txt));
-    parts=parts.filter(p=>p.ring.length>=3);
-    if(!parts.length)return toast('No area outlines found in that file. Use a GeoJSON or KML file of the ward.');
-    const bad=parts.some(p=>p.ring.some(([y,x])=>y<-35||y>-22||x<16||x>33));
-    if(bad)return toast('That file is not in latitude/longitude (WGS84). Download it as GeoJSON or KML instead.');
-    const hit=parts.length===1?[0]:parts.map((p,i)=>isWard79(p)?i:-1).filter(i=>i>=0);
-    imp={parts,filter:'',sel:hit,name:hit.length?parts[hit[0]].label.replace(/ \(part \d+\)$/,''):''};
-    renderImport();
-  }catch(e){fail(e,'Could not read that file')}
-}
-function renderImport(){
-  const b=$('impBox');if(!b)return;if(!imp){b.innerHTML='';return}
-  const f=imp.filter.trim().toLowerCase(),list=imp.parts.map((p,i)=>({p,i})).filter(x=>imp.sel.includes(x.i)||!f||(x.p.label+' '+Object.values(x.p.props).join(' ')).toLowerCase().includes(f)).sort((a,b)=>imp.sel.includes(b.i)-imp.sel.includes(a.i)).slice(0,60);
-  b.innerHTML=`<div class="card" style="border-color:#e0b21f"><b>Import area</b><p class="mute">${imp.parts.length} outline${imp.parts.length===1?'':'s'} in the file.${imp.parts.length>1?(imp.sel.length?' Ward 79 is ticked; check it on the map before saving.':' Tick the one(s) for your ward.'):''}</p>
-  ${imp.parts.length>1?`<label for="imp-f">Filter</label><input id="imp-f" value="${esc(imp.filter)}" placeholder="Type to narrow the list, e.g. Ward 79">
-  <div style="max-height:220px;overflow:auto;margin-top:8px">${list.map(x=>`<label class="row" style="font-weight:500;margin:4px 0"><input type="checkbox" data-pi="${x.i}" ${imp.sel.includes(x.i)?'checked':''}>${esc(x.p.label)} <span class="mute">${x.p.ring.length} points</span></label>`).join('')||'<p class="mute">No outline matches that filter.</p>'}</div>`:''}
-  <label for="imp-n">Area name</label><input id="imp-n" value="${esc(imp.name)}" placeholder="e.g. Ward 79">
-  <label class="row" style="font-weight:500"><input type="checkbox" id="imp-r" ${imp.replace?'checked':''}>Replace all current areas with this one</label>
-  <div class="row" style="margin-top:10px"><button class="btn go" id="imp-save" ${imp.sel.length?'':'disabled'}>Save area</button><button class="btn sm" id="imp-x">Cancel</button></div></div>`;
-  draftLayer.clearLayers();imp.sel.forEach(i=>L.polygon(imp.parts[i].ring,{color:'#ffcf3a',weight:3,fillOpacity:.1}).addTo(draftLayer));
-  if(imp.sel.length)map.fitBounds(L.latLngBounds(imp.sel.flatMap(i=>imp.parts[i].ring)),{padding:[20,20]});
-  if($('imp-f'))$('imp-f').oninput=e=>{imp.filter=e.target.value;renderImport();const i=$('imp-f');i.focus();i.setSelectionRange(i.value.length,i.value.length)};
-  b.querySelectorAll('[data-pi]').forEach(c=>c.onchange=()=>{const i=+c.dataset.pi;imp.sel=c.checked?[...imp.sel,i]:imp.sel.filter(x=>x!==i);if(!imp.name&&c.checked)imp.name=imp.parts[i].label;renderImport()});
-  $('imp-n').oninput=e=>imp.name=e.target.value;
-  $('imp-r').onchange=e=>imp.replace=e.target.checked;
-  $('imp-x').onclick=()=>{imp=null;draftLayer.clearLayers();renderImport()};
-  $('imp-save').onclick=async()=>{
-    const base=imp.name.trim()||'Imported area',sub=null;
-    const rows=imp.sel.map((i,n)=>({name:imp.sel.length>1?base+' ('+(n+1)+')':base,points:imp.parts[i].ring,portal_suburb:sub}));
-    const {error}=await sb.from('areas').insert(rows);if(error)return fail(error,'Could not save area');
-    if(imp.replace){const old=S.areas.map(a=>a.id);if(old.length){const x=await sb.from('areas').update({active:false}).in('id',old);if(x.error)fail(x.error,'New area saved, but old areas were not removed')}}
-    const pts=imp.sel.flatMap(i=>imp.parts[i].ring);imp=null;draftLayer.clearLayers();await loadAll();map.fitBounds(L.latLngBounds(pts),{padding:[20,20]});toast('Area saved',1);
+  if($('w-open'))$('w-open').onclick=async()=>{
+    const w=wardInfo($('w-add').value);if(!w)return toast('Choose a ward first');
+    const {error}=await sb.from('areas').insert({name:w.name,points:w.ring.slice(0,-1),ward_code:w.code,ward_number:w.ward});
+    if(error)return fail(error,'Could not open the ward');
+    toast(w.name+' is open for reports',1);await loadAll();
   };
 }
-
-
-function startDraw(id){const a=S.areas.find(x=>x.id===id);draw={id,pts:[],name:a?a.name:''};hint('Click each corner of the area on the map, in order. Use street intersections.');drawDraft()}
-function drawDraft(){draftLayer.clearLayers();if(!draw)return;if(draw.pts.length)L.polygon(draw.pts,{color:'#ffcf3a',weight:3,fillOpacity:.1}).addTo(draftLayer);draw.pts.forEach(p=>L.circleMarker(p,{radius:5,color:'#22272b',fillColor:'#ffcf3a',fillOpacity:1}).addTo(draftLayer));drawPanel()}
-function drawPanel(){
-  const b=$('drawBox');if(!b||!draw)return;
-  b.innerHTML=`<div class="card" style="border-color:#e0b21f"><b>${draw.id?'Redrawing area':'New area'}</b><p class="mute">${draw.pts.length} corner${draw.pts.length===1?'':'s'} placed. Click the map to add corners.</p><label for="a-name">Area name</label><input id="a-name" value="${esc(draw.name)}" placeholder="e.g. Lyttelton Manor Ext 1"><div class="row" style="margin-top:10px"><button class="btn go" id="a-save" ${draw.pts.length<3?'disabled':''}>Save area</button><button class="btn sm" id="a-undo">Undo corner</button><button class="btn sm" id="a-cancel">Cancel</button></div></div>`;
-  $('a-name').oninput=e=>draw.name=e.target.value;
-  $('a-undo').onclick=()=>{draw.pts.pop();drawDraft()};
-  $('a-cancel').onclick=()=>{draw=null;hint('');draftLayer.clearLayers();renderSetup()};
-  $('a-save').onclick=async()=>{
-    const row={name:draw.name.trim()||'New area',points:draw.pts},pts=draw.pts;
-    const q=draw.id?sb.from('areas').update(row).eq('id',draw.id):sb.from('areas').insert(row);
-    const {error}=await q;if(error)return fail(error,'Could not save area');
-    draw=null;hint('');draftLayer.clearLayers();await loadAll();map.fitBounds(L.latLngBounds(pts),{padding:[20,20]});
-  };
-}
-
 // ---------- account ----------
 let recovering=false;
 function renderAccount(){

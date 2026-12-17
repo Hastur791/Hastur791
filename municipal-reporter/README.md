@@ -17,6 +17,11 @@ Free tools only:
    - photo storage.
 
    Then run `supabase/003_pole_number.sql` the same way, for streetlight pole numbers.
+
+   Then run `supabase/004_wards.sql` the same way. It switches the app to official ward boundaries:
+   - Ward 79 opens with its official outline, replacing the hand-drawn Lyttelton Manor area;
+   - every report records its ward, worked out by the database from the report's position;
+   - reports outside an open ward are refused.
 2. **Set the sign-in links.** In Supabase, open **Authentication → URL Configuration**:
    - Set **Site URL** to the app's address, `https://hastur791.github.io/Hastur791/municipal-reporter/`.
    - Add the same address under **Redirect URLs**.
@@ -29,9 +34,14 @@ Free tools only:
    ```
 
    Sign out and back in, and the **Setup** tab appears. There you can:
-   - redraw the service area on the real streets;
    - add, rename or recolour issue types;
-   - add more areas.
+   - open more wards for reports, or close one.
+
+## Ward boundaries
+
+- **Where they come from:** `wards/tshwane.geojson` holds the official outlines of all 107 City of Tshwane wards (Municipal Demarcation Board / Electoral Commission data, as published by findmyward.co.za).
+- **What residents see:** the Report tab's **Ward** list shows every ward, but only open wards can be chosen. For now that is Ward 79. Other wards appear on the map as faint outlines.
+- **Refreshing them:** after the Demarcation Board changes ward boundaries, run `python3 tools/update_wards.py` and commit the new file. Run `python3 tools/update_wards.py --sql 79` to also print the SQL for one ward's outline. Then close and re-open the ward in Setup so the database copy matches.
 
 ## Notes
 
