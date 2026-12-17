@@ -1,7 +1,7 @@
 # Requirements: Street Fault Log, release 1 (current state and gaps)
 
-**Status:** Draft · **Owner:** Project owner · **Last updated:** 16 Dec 2026 · **Jira epics:** TSH (to be created)
-**Confluence target:** space SD › 02 Requirements
+**Status:** Draft · **Owner:** Project owner · **Last updated:** 16 Dec 2026 · **Jira epics:** KAN-1 to KAN-6 (project KAN)
+**Confluence:** published 17 Dec 2026 to space TSD: https://tshwanereports11.atlassian.net/wiki/spaces/TSD/pages/2162689 (the Confluence page is now the master copy)
 **App:** https://hastur791.github.io/Hastur791/municipal-reporter/ · code `municipal-reporter/` (branch `claude/bold-ritchie-7yv2my`)
 
 ## 1. Background and problem

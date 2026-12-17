@@ -7,7 +7,8 @@
 
 ## Atlassian
 - **Site:** tshwanereports11.atlassian.net
-- **Confluence space:** SD ("Software Development", Atlassian starter space; dedicated space not decided yet)
+- **Confluence space:** TSD ("Tshwane Service Delivery", space id 2064386). Requirements R1 page:
+  https://tshwanereports11.atlassian.net/wiki/spaces/TSD/pages/2162689
 - **Jira project:** KAN ("My Kanban Project", Kanban board, team-managed). Epics KAN-1 to KAN-6, release 1 backlog KAN-7 to KAN-27.
 - **Jira fields:** no story-points field; put the estimate in the description ("Estimate: N points"). Priority: Must = High, Should = Medium, Could = Low. Labels: r1, must/should/could, area.
 - **Jira use:** ONLY for planning and tracking the development of the Tshwane app/website.
