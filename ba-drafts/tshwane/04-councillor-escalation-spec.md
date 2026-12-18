@@ -25,9 +25,9 @@ This feature turns an unresolved fault, or any councillor-conduct concern, into 
 ## 3. Users
 | User | Needs |
 |---|---|
-| Resident (reporter) | Ask the councillor to follow up their fault; escalate if nothing happens; know what to send, to whom, and when |
-| Community organiser / ward group (TBC, see open question 1) | Run one case on behalf of several residents, with their consent |
-| Admin (project owner) | Keep the councillor and contact directory current; see all cases; help residents |
+| Resident (any signed-in user) | Ask the councillor to follow up their fault; open and run their own escalation case; know what to send, to whom, and when |
+| Community organiser / ward group | Run one case on behalf of several residents, with their consent (FR-40, later) |
+| Admin (project owner) | Keep the councillor and contact directory current; see all cases; help residents; act on abuse |
 | Councillor, party, Speaker | Not users of the app. They receive letters that the resident sends |
 
 ## 4. Scope
@@ -95,7 +95,7 @@ Priorities are MoSCoW. IDs continue the release 1 list.
 ### 6.3 Escalation cases
 | ID | Requirement | Priority | Notes |
 |---|---|---|---|
-| FR-31 | A signed-in user can open an escalation case. It names the councillor (from the directory), links one or more faults (or none, for other conduct), selects the Schedule 7 duty or duties breached from a plain-language list, and states the outcome wanted (investigation, apology, corrective action, sanction) | Must | Schedule 7 list from the source document: good faith, quarterly report-back, attendance, interests and gifts, arrears, lawful conduct |
+| FR-31 | Any signed-in resident can open an escalation case (decided 18 Dec 2026). It names the councillor (from the directory), links one or more faults (or none, for other conduct), selects the Schedule 7 duty or duties breached from a plain-language list, and states the outcome wanted (investigation, apology, corrective action, sanction) | Must | Schedule 7 list from the source document: good faith, quarterly report-back, attendance, interests and gifts, arrears, lawful conduct |
 | FR-32 | The case shows the steps 0 to 6. For each step it records: date sent, sent to (contact), channel, proof of delivery noted, acknowledgement date and reference number, reply date, reply summary, and whether the reply dealt with the facts | Must | |
 | FR-33 | For each step, the app works out **proposed** due dates from the date sent, and shows **statutory** timeframes separately and labelled as set by law. Proposed: councillor 7 days; party acknowledgement 5 working days and reply 21 days, escalate after 30; Speaker acknowledgement 5 working days, decision 14 days, updates every 30 days, finalise 60 to 90 days; MEC if no decision 30 days after acknowledgement or no progress after 90. Statutory: Speaker informs MEC 14 days after a finding; councillor appeal 14 days; Council response 14 days | Must | Working days exclude weekends and SA public holidays (list maintained by admin) |
 | FR-34 | Overdue steps are flagged, and the case shows the next step that is now open (for example, "Party has not replied in 30 days: you can now write to the Speaker") | Must | |
@@ -104,7 +104,10 @@ Priorities are MoSCoW. IDs continue the release 1 list.
 | FR-37 | If the Speaker refuses or is the subject of the complaint, the case offers Step 6 (Council special committee or MEC) directly | Should | Item 16(5) |
 | FR-38 | Every change to a case is recorded with date and role, like the fault history (FR-07) | Must | |
 | FR-39 | A case can be closed with an outcome (resolved, sanction, no action, withdrawn) and reopened | Must | |
-| FR-40 | A case can be run by a group: the owner names the organisation and records each co-complainant's consent (name and date only) | Could | See open question 1 |
+| FR-40 | A case can be run by a group: the owner names the organisation and records each co-complainant's consent (name and date only) | Could | |
+| FR-48 | Before opening their first case, the resident accepts short escalation terms: stick to facts and evidence; no insults or threats; the app gives general information, not legal advice; the resident is responsible for what they send. Acceptance is recorded with its date and the terms version | Must | Needed because any resident can open a case |
+| FR-49 | An admin can put a case on hold or close it for abuse (with a reason the owner can see), and can stop a user opening new cases. Both actions go into the case history | Must | |
+| FR-50 | A resident can have at most a set number of open cases at once (default 5, TBC); admins can raise it per user | Should | Limits vexatious use |
 
 ### 6.4 Letters and evidence
 | ID | Requirement | Priority | Notes |
@@ -165,7 +168,7 @@ Priorities are MoSCoW. IDs continue the release 1 list.
 |---|---|---|
 | Defamation or unfair allegations | Legal claim against the resident or the platform | Cases private; facts and evidence numbers in letters; "not legal advice"; no public naming; lawyer review of letter templates before launch |
 | Stale contacts after elections | Letters go nowhere; SLA clock meaningless | "Verified on" dates and warnings (FR-26); review after each election |
-| Misuse: harassment of councillors, vexatious cases | Reputational harm; platform seen as partisan | Speaker step needs evidence (FR-35); party-neutral design (NFR-10); admin can close abusive cases |
+| Misuse: harassment of councillors, vexatious cases (higher now that any resident can open a case) | Reputational harm; platform seen as partisan | Terms accepted before the first case (FR-48); admin hold, close and block (FR-49); open-case limit (FR-50); Speaker step needs evidence (FR-35); party-neutral design (NFR-10) |
 | Third-party personal data in evidence | POPIA breach | Private storage, upload reminder, retention and deletion |
 | Legal content out of date | Wrong advice to residents | Data-driven content with review dates (NFR-09); disclaimer |
 | Feature grows the app beyond a single page | Harder to maintain | Separate `escalate.html` |
@@ -173,7 +176,7 @@ Priorities are MoSCoW. IDs continue the release 1 list.
 ## 13. Open questions
 | # | Question | Owner | Needed by |
 |---|---|---|---|
-| 1 | Who can open a case: any signed-in resident, or only admins acting for the community (with residents asking for help)? Admin-only is lower risk for a first release | Project owner | Before build |
+| 1 | ~~Who can open a case?~~ **Decided 18 Dec 2026: any signed-in resident.** Safeguards added: FR-48 to FR-50 | Project owner | Done |
 | 2 | Names, parties and official contacts of the Ward 79 and Ward 57 councillors, the party Chief Whips, and confirmation that the Speaker's mailbox is active | Project owner | Before launch |
 | 3 | Will a lawyer review the letter templates and the "Know your rights" text? | Project owner | Before launch |
 | 4 | Public statistics: counts only (FR-47), or nothing public at all? | Project owner | Before build of FR-47 |
@@ -186,19 +189,20 @@ Each phase can go live on its own. Estimates are rough story points (1 point ≈
 
 | Phase | What | Requirements | Depends on | Estimate |
 |---|---|---|---|---|
-| 0. Decisions | Answer open questions 1, 3, 5 and 7; collect councillor and party contacts for Wards 79 and 57 | — | — | Owner time |
+| 0. Decisions | Answer open questions 3, 5 and 7 (question 1 is decided); collect councillor and party contacts for Wards 79 and 57 | — | — | Owner time |
 | 1. Directory | `007_councillors.sql`: `councillors`, `escalation_contacts`, `schedule7_items` (plain-language duties), `public_holidays`; admin screens under Setup; councillor shown on faults | FR-24 to FR-27, NFR-09 | 004 (wards) | 5 |
 | 2. Follow-up request | "Ask your councillor to follow up" on a fault; record sent / replied / no reply into the fault history | FR-28, FR-29 | Phase 1; 005 (history) | 3 |
-| 3. Cases and tracker | `008_escalations.sql`: `escalation_cases`, `case_faults`, `case_steps`, `case_events`, RLS owner + admin; new page `escalate.html` with case list, case screen, step tracker, proposed and statutory due dates (working days), overdue flags, Speaker-step check, close and reopen | FR-31 to FR-39, NFR-08, NFR-10, NFR-12 | Phase 1 | 8 |
+| 3. Cases and tracker | `008_escalations.sql`: `escalation_cases`, `case_faults`, `case_steps`, `case_events`, RLS owner + admin; new page `escalate.html` with case list, case screen, step tracker, proposed and statutory due dates (working days), overdue flags, Speaker-step check, close and reopen | FR-31 to FR-39, FR-48 to FR-50, NFR-08, NFR-10, NFR-12 | Phase 1 | 10 |
 | 4. Letters and evidence | Letter generator for steps 1, 2, 3, 6 (pre-filled from linked faults); private storage bucket and numbered evidence list; print / PDF stylesheet; evidence pack per step | FR-41 to FR-45, NFR-11 | Phase 3 | 8 |
 | 5. Prompts and info | Overdue-driven suggestions, in-app banners for due steps; "Know your rights" page with WhatsApp copy button | FR-30, FR-34 banners, FR-46 | Phase 3; SLA targets (KAN-12 to KAN-14) for automatic prompts | 5 |
 | 6. Later | Email reminders (after KAN-24); group cases with consent; public counts | FR-40, FR-47 | KAN-24; open questions 1 and 4 | 5 |
 
-Total about 34 points for phases 1 to 5.
+Total about 36 points for phases 1 to 5.
 
 **Testing each phase:**
 - Local PostgreSQL run of all database scripts, twice, with RLS checks:
   - one user cannot see another user's case;
+  - a blocked user cannot open a case, and the open-case limit holds;
   - anon sees nothing;
   - only admins edit the directory.
 - Browser test with fake data.
