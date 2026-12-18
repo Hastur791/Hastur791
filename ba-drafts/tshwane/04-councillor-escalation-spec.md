@@ -50,7 +50,26 @@ This feature turns an unresolved fault, or any councillor-conduct concern, into 
 - criminal reports (the app points to SAPS and the Public Protector only);
 - e-signatures and sworn affidavits.
 
-## 5. Process (to-be)
+## 5. Where it lives in the app
+A new tab, **Councillor complaints**, after Statistics:
+
+> Report · Issues · Statistics · **Councillor complaints** · Setup (admins)
+
+On narrow phones the label may shorten to **Complaints** (TBC, test on a small phone). The tab holds:
+
+| Section | Who sees it | Contents |
+|---|---|---|
+| Know your rights | Everyone, signed in or not | Councillor duties, the escalation route, City reporting channels, parallel routes, "Copy WhatsApp message" (FR-46) |
+| My complaints | Signed-in residents | Their cases, each with its current step, next due date and overdue flag; **New complaint** button (FR-31, FR-48) |
+| Complaint details | Case owner and admins | Step tracker, letters, evidence, history (FR-32 to FR-45) |
+| All complaints | Admins | Every case by step and overdue status; hold, close, block (FR-49, section 10) |
+
+Other screens link into the tab:
+- A fault's details get an **Ask your councillor to follow up** button (FR-28).
+- A fault's details get an **Open a councillor complaint** button, which starts a new case linked to that fault.
+- The councillor and contact directory is edited in **Setup**, with the other admin settings (FR-24, FR-25).
+
+## 5a. Process (to-be)
 ```mermaid
 flowchart TD
   F[Fault logged with City<br/>reference number in app] --> O{Overdue or<br/>not fixed?}
@@ -121,7 +140,7 @@ Priorities are MoSCoW. IDs continue the release 1 list.
 ### 6.5 Information
 | ID | Requirement | Priority | Notes |
 |---|---|---|---|
-| FR-46 | A public "Know your rights" page: councillor duties, the escalation route, City reporting channels, parallel routes (SAPS, Public Protector), and a "Copy WhatsApp message" button with the community text | Should | Contact numbers marked "check the City's website for changes"; admin-editable text with a "last reviewed" date |
+| FR-46 | A public "Know your rights" section at the top of the Councillor complaints tab: councillor duties, the escalation route, City reporting channels, parallel routes (SAPS, Public Protector), and a "Copy WhatsApp message" button with the community text | Should | Contact numbers marked "check the City's website for changes"; admin-editable text with a "last reviewed" date |
 | FR-47 | Public statistics show counts only: follow-up requests sent, cases by step reached and by outcome, per ward and quarter. No councillor names, no case details | Could | Avoids naming and shaming; see risks |
 
 ## 7. Non-functional requirements
@@ -161,7 +180,7 @@ Priorities are MoSCoW. IDs continue the release 1 list.
 - Depends on: fault history (FR-07, KAN-9) and ward on each report (FR-20), both built; Overdue and SLA targets (FR-08, FR-09, KAN-12 to KAN-14) for automatic prompts; own email provider (KAN-24) for email reminders; privacy notice (KAN-25) updated to cover escalation data.
 - Proposed timeframes are not law. The app must always word them as requests.
 - The amended Tshwane Rules and Orders By-laws (adopted 26 Mar 2026, awaiting promulgation) may add timeframes. Data-driven timeframes (NFR-09) allow updating.
-- The app is a single `index.html` (about 50 KB). This feature is large enough to justify a second page (`escalate.html`) sharing the same Supabase project and sign-in.
+- The app is a single `index.html` (about 50 KB). The new tab sits in the same page, so it shares the navigation and sign-in. Its code goes in a separate file, `complaints.js`, loaded by `index.html`, so the main file stays manageable.
 
 ## 12. Risks
 | Risk | Impact | Mitigation |
@@ -171,7 +190,7 @@ Priorities are MoSCoW. IDs continue the release 1 list.
 | Misuse: harassment of councillors, vexatious cases (higher now that any resident can open a case) | Reputational harm; platform seen as partisan | Terms accepted before the first case (FR-48); admin hold, close and block (FR-49); open-case limit (FR-50); Speaker step needs evidence (FR-35); party-neutral design (NFR-10) |
 | Third-party personal data in evidence | POPIA breach | Private storage, upload reminder, retention and deletion |
 | Legal content out of date | Wrong advice to residents | Data-driven content with review dates (NFR-09); disclaimer |
-| Feature grows the app beyond a single page | Harder to maintain | Separate `escalate.html` |
+| Feature makes `index.html` too big to maintain | Slower changes, more bugs | Tab code in its own file `complaints.js` |
 
 ## 13. Open questions
 | # | Question | Owner | Needed by |
@@ -192,9 +211,9 @@ Each phase can go live on its own. Estimates are rough story points (1 point ≈
 | 0. Decisions | Answer open questions 3, 5 and 7 (question 1 is decided); collect councillor and party contacts for Wards 79 and 57 | — | — | Owner time |
 | 1. Directory | `007_councillors.sql`: `councillors`, `escalation_contacts`, `schedule7_items` (plain-language duties), `public_holidays`; admin screens under Setup; councillor shown on faults | FR-24 to FR-27, NFR-09 | 004 (wards) | 5 |
 | 2. Follow-up request | "Ask your councillor to follow up" on a fault; record sent / replied / no reply into the fault history | FR-28, FR-29 | Phase 1; 005 (history) | 3 |
-| 3. Cases and tracker | `008_escalations.sql`: `escalation_cases`, `case_faults`, `case_steps`, `case_events`, RLS owner + admin; new page `escalate.html` with case list, case screen, step tracker, proposed and statutory due dates (working days), overdue flags, Speaker-step check, close and reopen | FR-31 to FR-39, FR-48 to FR-50, NFR-08, NFR-10, NFR-12 | Phase 1 | 10 |
+| 3. Cases and tracker | `008_escalations.sql`: `escalation_cases`, `case_faults`, `case_steps`, `case_events`, RLS owner + admin; new **Councillor complaints** tab (code in `complaints.js`) with the Know your rights section, My complaints list, case screen, step tracker, proposed and statutory due dates (working days), overdue flags, Speaker-step check, close and reopen | FR-31 to FR-39, FR-48 to FR-50, NFR-08, NFR-10, NFR-12 | Phase 1 | 10 |
 | 4. Letters and evidence | Letter generator for steps 1, 2, 3, 6 (pre-filled from linked faults); private storage bucket and numbered evidence list; print / PDF stylesheet; evidence pack per step | FR-41 to FR-45, NFR-11 | Phase 3 | 8 |
-| 5. Prompts and info | Overdue-driven suggestions, in-app banners for due steps; "Know your rights" page with WhatsApp copy button | FR-30, FR-34 banners, FR-46 | Phase 3; SLA targets (KAN-12 to KAN-14) for automatic prompts | 5 |
+| 5. Prompts and info | Overdue-driven suggestions, in-app banners for due steps; full "Know your rights" content with WhatsApp copy button | FR-30, FR-34 banners, FR-46 | Phase 3; SLA targets (KAN-12 to KAN-14) for automatic prompts | 5 |
 | 6. Later | Email reminders (after KAN-24); group cases with consent; public counts | FR-40, FR-47 | KAN-24; open questions 1 and 4 | 5 |
 
 Total about 36 points for phases 1 to 5.
