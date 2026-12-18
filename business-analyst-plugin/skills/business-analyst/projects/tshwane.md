@@ -23,7 +23,7 @@ service standards (SLA adherence) over time.
 
 ## Current app (as of 16 Dec 2026)
 - **Name:** Street Fault Log · **Live:** https://hastur791.github.io/Hastur791/municipal-reporter/
-- **Code:** repo hastur791/Hastur791, folder `municipal-reporter/` (branch `claude/bold-ritchie-7yv2my`)
+- **Code:** repo hastur791/Hastur791, folder `municipal-reporter/`. Latest code: branch `claude/festive-tesla-u4bfnq` (includes the ward change from `claude/vigilant-newton-vr4oiz` and KAN-9). Database scripts run so far in the repo: schema, 002–005
 - **Stack:** single `index.html` (Leaflet + OpenStreetMap, Nominatim address search), Supabase
   (database, sign-in, photo storage), GitHub Pages hosting. Database changes are numbered SQL files
   in `municipal-reporter/supabase/` run by hand in the Supabase SQL Editor.
