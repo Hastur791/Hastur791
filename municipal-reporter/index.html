@@ -75,6 +75,7 @@ input[type=checkbox]{width:20px;height:20px}
 .seg button{background:var(--bg);color:var(--ink);border:0;padding:8px 12px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:38px}
 .seg button[aria-pressed=true]{background:var(--tar);color:#fff}
 .mrefs{padding-left:20px}.mrefs li{margin:4px 0}
+.hist{list-style:none;padding:0 0 0 14px;margin:6px 0;border-left:2px solid var(--line)}.hist li{position:relative;margin:0 0 10px}.hist li::before{content:'';position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--line)}.hist li.reopened::before{background:#d97706}.hist li.muni_closed::before{background:#1e3a8a}.hist li.user_confirmed::before{background:#15803d}
 .hint{position:absolute;z-index:500;left:50%;top:12px;transform:translateX(-50%);background:var(--tar);color:#fff;padding:8px 14px;border-radius:6px;font-size:14px;box-shadow:0 2px 8px #0003;pointer-events:none;max-width:90%}
 .toast{position:fixed;z-index:1000;left:50%;bottom:20px;transform:translateX(-50%);background:#b3261e;color:#fff;padding:10px 16px;border-radius:6px;font-size:14px;max-width:min(90vw,520px);box-shadow:0 2px 10px #0004}
 .toast.ok{background:var(--tar)}
@@ -385,6 +386,14 @@ function portalText(r,c){
     ['Description',r.description],['GPS',r.lat.toFixed(6)+', '+r.lng.toFixed(6)],['Our reference',r.ref]
   ].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n');
 }
+const EV={logged:'Issue logged',muni_ref_added:'Municipal reference added',muni_ref_removed:'Municipal reference removed',muni_closed:'Closed by municipality',muni_closed_undone:'"Closed by municipality" undone',user_confirmed:'Reporter confirmed fixed',user_confirmed_undone:'"Confirmed fixed" undone',reopened:'Reopened'};
+const BY={reporter:'by the reporter',admin:'by an administrator',other:'',system:''};
+async function loadHistory(id){
+  const {data,error}=await sb.from('report_events').select('id,event,event_on,detail,by_role').eq('report_id',id).order('event_on').order('id');
+  const box=$('d-hist');if(!box||detailId!==id)return;
+  if(error){box.innerHTML=admin?'<p class="mute">History appears once the database update <code>005_status_history.sql</code> has been run.</p>':'<p class="mute">History isn\'t available yet.</p>';return}
+  box.innerHTML=data.length?`<ol class="hist">${data.map(e=>`<li class="${esc(e.event)}"><b>${esc(EV[e.event]||e.event)}</b> <span class="mute">${fmt(e.event_on)}${BY[e.by_role]?' · '+BY[e.by_role]:''}</span>${e.detail?`<div class="mute">${esc(e.detail)}</div>`:''}</li>`).join('')}</ol>`:'<p class="mute">No history recorded.</p>';
+}
 function openDetail(id){
   const r=S.reports.find(x=>x.id===id);if(!r){detailId=null;return renderList()}
   if(cur!=='list'||detailId!==id){cur='list';document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p==='list'));document.querySelectorAll('.pane').forEach(s=>s.classList.toggle('on',s.id==='p-list'));if(detailId!==id)map.panTo([r.lat,r.lng])}
@@ -411,6 +420,8 @@ function openDetail(id){
   </div>
   ${(r.muni_closed_on||r.user_confirmed_on)?`<p class="mute" style="margin-top:10px">Not fixed properly? Reopen it and add the new municipal reference above.</p><button class="btn" id="d-reopen">Reopen issue</button>`:''}`
   :`<h3>Status</h3><p class="mute">${r.muni_closed_on?'Closed by municipality '+fmt(r.muni_closed_on)+'. ':''}${r.user_confirmed_on?'Reporter confirmed fixed '+fmt(r.user_confirmed_on)+'.':''}</p><p class="mute">Only the person who reported this issue can update it.</p>`}`;
+  el.insertAdjacentHTML('beforeend','<h3>History</h3><div id="d-hist"><p class="mute">Loading history…</p></div>');
+  loadHistory(r.id);
   $('d-back').onclick=()=>{detailId=null;renderList()};
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('muni_refs').delete().eq('id',+b.dataset.del);if(error)fail(error,'Could not remove');await loadAll()});
   if(!ed)return;
