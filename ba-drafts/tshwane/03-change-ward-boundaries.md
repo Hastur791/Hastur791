@@ -9,6 +9,11 @@
 > (1) update the R1 requirements page in Confluence (space TSD), (2) add Jira stories for the work
 > done and the follow-ups, and (3) update `projects/tshwane.md`. Show drafts before publishing.
 
+> **Recorded 18 Dec 2026.** Jira: epic KAN-28 with KAN-29 to KAN-33 (built, In Review), KAN-34 (deploy
+> 004 and 005, To Do), KAN-35 (Ward 57 decision, To Do); statistics by ward added to KAN-21 and KAN-22
+> instead of a new ticket. Confluence requirements page updated (FR-18 to FR-22, FR-15, risks, open
+> questions). `projects/tshwane.md` updated. The Confluence page is now the master copy.
+
 ## 1. Summary
 Residents now choose their **ward** before logging a fault. The app shows the **official boundaries**
 of all 107 City of Tshwane wards. Only wards the admin has opened can be chosen; for now that is
