@@ -39,7 +39,8 @@ This feature turns an unresolved fault, or any councillor-conduct concern, into 
 - letter generator;
 - evidence list and evidence pack;
 - overdue prompts;
-- "Know your rights" page with the WhatsApp text;
+- "Know your rights" section with the WhatsApp text;
+- a new **Councillor complaints** tab that holds all of the above (section 5);
 - case history.
 
 **Out of scope (this release):**
