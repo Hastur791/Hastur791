@@ -27,6 +27,10 @@ Free tools only:
    - logged, municipal reference added or removed, closed by the municipality, confirmed fixed, reopened;
    - reopening no longer loses the earlier closed and confirmed dates;
    - existing issues get a history built from the dates they already hold.
+
+   Then run `supabase/006_open_ward_57.sql` the same way. It opens Ward 57 for reports as well
+   (the western half of Lyttelton Manor lies in Ward 57 by the official boundary). Ward 79 stays the
+   ward the app opens on.
 2. **Set the sign-in links.** In Supabase, open **Authentication → URL Configuration**:
    - Set **Site URL** to the app's address, `https://hastur791.github.io/Hastur791/municipal-reporter/`.
    - Add the same address under **Redirect URLs**.

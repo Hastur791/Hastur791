@@ -151,7 +151,7 @@ const wardsReady=()=>S.areas.some(a=>'ward_code' in a);
 const openAreas=()=>wardsReady()?S.areas.filter(a=>a.ward_code):S.areas;
 const openCodes=()=>[...new Set(S.areas.filter(a=>a.ward_code).map(a=>a.ward_code))].sort((a,b)=>a.localeCompare(b));
 const selAreas=()=>{const a=openAreas().filter(x=>x.ward_code===selWard);return a.length?a:openAreas()};
-function ensureWard(){const o=openCodes();if(!o.includes(selWard))selWard=o[0]||null}
+function ensureWard(){const o=openCodes();if(!o.includes(selWard))selWard=(S.areas.find(a=>a.ward_code)||{}).ward_code||null} // first ward opened (by date) is the default
 async function loadWards(){
   try{const r=await fetch('wards/tshwane.geojson');if(!r.ok)throw new Error('HTTP '+r.status);const g=await r.json();
     WARDS=g.features.map(f=>({...f.properties,ring:f.geometry.coordinates[0].map(([x,y])=>[y,x])})).sort((a,b)=>a.ward-b.ward)}

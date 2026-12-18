@@ -9,7 +9,7 @@
 - **Site:** tshwanereports11.atlassian.net
 - **Confluence space:** TSD ("Tshwane Service Delivery", space id 2064386). Requirements R1 page:
   https://tshwanereports11.atlassian.net/wiki/spaces/TSD/pages/2162689
-- **Jira project:** KAN ("My Kanban Project", Kanban board, team-managed). Epics KAN-1 to KAN-6, release 1 backlog KAN-7 to KAN-27. Ward boundaries epic KAN-28 (KAN-29 to KAN-35).
+- **Jira project:** KAN ("My Kanban Project", Kanban board, team-managed). Epics KAN-1 to KAN-6, release 1 backlog KAN-7 to KAN-27. Ward boundaries epic KAN-28 (KAN-29 to KAN-36; KAN-36 = future: saved wards per user).
 - **Jira fields:** no story-points field; put the estimate in the description ("Estimate: N points"). Priority: Must = High, Should = Medium, Could = Low. Labels: r1, must/should/could, area.
 - **Jira use:** ONLY for planning and tracking the development of the Tshwane app/website.
   Residents never log service-delivery issues in Jira; they report them in the app itself.
@@ -23,11 +23,11 @@ service standards (SLA adherence) over time.
 
 ## Current app (as of 18 Dec 2026)
 - **Name:** Street Fault Log · **Live:** https://hastur791.github.io/Hastur791/municipal-reporter/
-- **Code:** repo hastur791/Hastur791, folder `municipal-reporter/`. Latest code: branch `claude/festive-tesla-u4bfnq` (includes the ward change from `claude/vigilant-newton-vr4oiz` and KAN-9). Database scripts in the repo: schema, 002–005 (004 = wards, 005 = status history; 004 and 005 not yet run in the live Supabase project, see KAN-34)
+- **Code:** repo hastur791/Hastur791, folder `municipal-reporter/`. Latest code: branch `claude/festive-tesla-u4bfnq` (includes the ward change from `claude/vigilant-newton-vr4oiz` and KAN-9). Database scripts in the repo: schema, 002–006 (004 = wards, 005 = status history, 006 = open Ward 57; 004–006 not yet run in the live Supabase project, see KAN-34)
 - **Stack:** single `index.html` (Leaflet + OpenStreetMap, Nominatim address search), Supabase
   (database, sign-in, photo storage), GitHub Pages hosting. Database changes are numbered SQL files
   in `municipal-reporter/supabase/` run by hand in the Supabase SQL Editor.
-- **Launch area:** Ward 79 (official City of Tshwane ward boundary). The old hand-drawn "Lyttelton Manor, Centurion" area is retired. Portal suburb line "LYTTELTON MANOR X01 - NA - WARD 79". The western half of the old area is in Ward 57 (see open decisions).
+- **Launch area:** Ward 79 (official City of Tshwane ward boundary). The old hand-drawn "Lyttelton Manor, Centurion" area is retired. Portal suburb line "LYTTELTON MANOR X01 - NA - WARD 79". The western half of Lyttelton Manor is in Ward 57; decided 18 Dec 2026 to open Ward 57 too (KAN-35). The app opens on Ward 79. Portal suburb text for Ward 57 still to confirm.
 - **How the City is told today:** the reporter copies the report ("Copy for municipal portal") and
   logs it on the City's portal themselves, then adds the City's reference number in the app.
 - Before writing requirements or stories, read the current code so they describe changes to what
@@ -63,5 +63,5 @@ service standards (SLA adherence) over time.
 - City service-standard targets per category
 - Keep manual portal logging, or add an automatic channel (email) as well
 - Domain name for the app
-- Ward 57: open it too, or confirm with the City which ward western Lyttelton Manor is in (KAN-35)
+- City portal suburb text for Ward 57 (Ward 57 itself is open, decided 18 Dec 2026)
 - Which wards to open next, and when

@@ -134,7 +134,7 @@ line still reads "LYTTELTON MANOR X01 - NA - WARD 79".
 | Portal text | The "Suburb / ward" text pre-filled for Ward 79 may be wrong for some streets |
 
 Options: open Ward 57 as well (one click in Setup); or confirm with the City which ward those
-streets fall in. **Decision: TBC (project owner).**
+streets fall in. **Decision (18 Dec 2026, project owner): open Ward 57 as well.** Built as `supabase/006_open_ward_57.sql`; the app still opens on Ward 79 (KAN-35, Done). Portal suburb text for Ward 57 still to confirm.
 
 ## 9. Risks
 | Risk | Impact | Mitigation |
